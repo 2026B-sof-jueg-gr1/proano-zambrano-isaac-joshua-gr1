@@ -24,6 +24,7 @@ El estilo visual está inspirado en los plataformeros de silueta en blanco y neg
 |---|---|---|
 | Caminar | ← → o A D | botones ← → |
 | Saltar | ↑, W o Espacio | botón ↑ |
+| Recordar más (completar el texto o pasar de página) | E o Enter · o quedarse quieto junto al recuerdo | toque en la mitad de arriba |
 | Empujar la caja | camina contra ella | — |
 | Reintentar desde el último punto de control | R | — |
 | Abrir, tomar, salir (en la habitación del final) | ↑, W o Espacio | botón ↑ |

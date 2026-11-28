@@ -34,7 +34,7 @@ El resto del juego refuerza la misma idea:
 | Caer no es perder | No hay vidas ni «game over»: la luz del palo te levanta en el último lugar donde lo clavaste. | Equivocarse es parte del camino. |
 | La roca | Te persigue cuesta abajo; si la esquivas a tiempo, cae al foso y se vuelve el puente. | La ansiedad, atravesada, también puede ser camino. |
 | La araña | Los que se quedaron quietos cuelgan en capullos; si te atrapa, sales forcejeando. | El aislamiento se rompe moviéndose, no esperando. |
-| Los recuerdos | Las zarzas con moras solo hablan si pasas cerca llevando el palo. | Seguir adelante con lo que nos dejaron quienes ya no están. |
+| Los recuerdos | Despiertan al pasar con el palo, pero solo se cuentan enteros si te detienes a escucharlos. | Seguir adelante con lo que nos dejaron quienes ya no están. |
 | La música | Nunca se apaga: suena lejana o clara según lo cerca que estás de la realidad. | Notar cuándo uno se está alejando. |
 | El ciclo | Correr te devuelve al inicio; quedarte quieto en la luz rompe la muralla. | Aceptar en vez de huir. |
 

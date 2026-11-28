@@ -72,9 +72,17 @@
             return buf;
         },
 
+        /** Conecta al bus (y al eco si `wet`). Devuelve el envío al eco, para poder soltarlo al terminar. */
         _out(gainNode, wet = 0, bus = 'sfx') {
             gainNode.connect(this.buses[bus]);
-            if (wet > 0) { const w = this.ctx.createGain(); w.gain.value = wet; gainNode.connect(w); w.connect(this.wet); }
+            if (wet > 0) { const w = this.ctx.createGain(); w.gain.value = wet; gainNode.connect(w); w.connect(this.wet); return w; }
+            return null;
+        },
+
+        /** Al acabar un sonido suelto se desconectan sus nodos: así el navegador los libera enseguida
+         *  en vez de dejarlos colgados del bus (cada paso o salto crea 3-4 nodos nuevos). */
+        _release(src, ...nodes) {
+            src.onended = () => { src.disconnect(); for (const n of nodes) if (n) n.disconnect(); };
         },
 
         /** Ráfaga de ruido filtrado: base de pasos, golpes, salpicaduras... */
@@ -90,8 +98,9 @@
             g.gain.setValueAtTime(0.0001, t);
             g.gain.exponentialRampToValueAtTime(gain, t + attack);
             g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-            src.connect(f).connect(g); this._out(g, wet, bus);
+            src.connect(f).connect(g); const w = this._out(g, wet, bus);
             src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+            this._release(src, f, g, w);
         },
 
         _tone({ freq = 220, to = null, dur = 0.3, type = 'sine', gain = 0.2, attack = 0.005, wet = 0.3, when = 0, detune = 0, bus = 'sfx' }) {
@@ -103,8 +112,9 @@
             g.gain.setValueAtTime(0.0001, t);
             g.gain.exponentialRampToValueAtTime(gain, t + attack);
             g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-            o.connect(g); this._out(g, wet, bus);
+            o.connect(g); const w = this._out(g, wet, bus);
             o.start(t); o.stop(t + dur + 0.05);
+            this._release(o, g, w);
         },
 
         /** Fondo: viento con ráfagas + un dron grave casi imperceptible. */
@@ -134,9 +144,11 @@
             this.ambGain = wg; this.droneGain = dg;
 
             // Crujidos / pájaros lejanos al azar
+            // Con la pestaña oculta el contexto está suspendido y su reloj parado: lo que se programe
+            // ahí sonaría todo junto al volver, así que mientras tanto no se crea nada.
             const later = () => {
                 if (!this.ctx) return;
-                if (!this.muted) {
+                if (!this.muted && this.ctx.state === 'running') {
                     if (Math.random() < 0.55) this._creak(); else this._distantBird();
                 }
                 setTimeout(later, 7000 + Math.random() * 11000);
@@ -224,13 +236,16 @@
             const tg = ctx.createGain(); tg.gain.value = 1;
             const trem = ctx.createOscillator(), tremG = ctx.createGain();
             trem.frequency.value = 11; tremG.gain.value = 0.35; trem.connect(tremG).connect(tg.gain);
-            [-9, 9].forEach(det => {
+            const oscs = [-9, 9].map(det => {
                 const o = ctx.createOscillator(); o.type = 'sawtooth';
                 o.frequency.setValueAtTime(78, t); o.frequency.exponentialRampToValueAtTime(41, t + 1.7);
                 o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + 1.9);
+                return o;
             });
-            lp.connect(g).connect(tg); this._out(tg, 0.7);
+            lp.connect(g).connect(tg); const w = this._out(tg, 0.7);
             trem.start(t); trem.stop(t + 1.9);
+            this._release(oscs[0]);
+            this._release(trem, tremG, oscs[1], lp, g, tg, w);         // todo para a la vez (t + 1.9)
             // siseo que se aleja
             this._noise({ dur: 1.5, type: 'bandpass', freq: 2200, q: 1.4, gain: 0.07, attack: 0.25, sweepTo: 700, wet: 0.9 });
             // mandíbulas
@@ -303,11 +318,13 @@
             src.connect(f).connect(g); this._out(g, 0.3); src.start();
             return (this.loops[name] = { g, f });
         },
+        /** Se llama cada fotograma: si el objetivo no cambió no se añade otro evento a la automatización
+         *  (una curva exponencial hacia el mismo valor sigue igual, así que suena idéntico). */
         setLoop(name, level, freq) {
             const l = this.loops[name]; if (!l || !this.ctx) return;
-            const t = this.ctx.currentTime;
-            l.g.gain.setTargetAtTime(this.muted ? 0 : level, t, 0.05);
-            if (freq) l.f.frequency.setTargetAtTime(freq, t, 0.05);
+            const t = this.ctx.currentTime, lv = this.muted ? 0 : level;
+            if (lv !== l.lv) { l.lv = lv; l.g.gain.setTargetAtTime(lv, t, 0.05); }
+            if (freq && freq !== l.fq) { l.fq = freq; l.f.frequency.setTargetAtTime(freq, t, 0.05); }
         },
 
         /** Efecto "oído tapado" al morir. */
@@ -428,6 +445,27 @@
             return this.muted;
         }
     };
+
+    /* ---- recuerdos: un acorde que se abre muy despacio, y un soplo al pasar de página ---- */
+    Object.assign(SFX, {
+        /** Un recuerdo despierta. dark = el bosque se cierra (acorde menor, más grave, con un crujido). */
+        memory(dark = false) {
+            if (dark) {
+                this._creak();
+                this._tone({ freq: 196, dur: 3, gain: 0.014, attack: 1.2, wet: 1 });
+                this._tone({ freq: 233, dur: 3, gain: 0.008, attack: 1.5, wet: 1 });
+                return;
+            }
+            this._noise({ dur: 0.9, type: 'bandpass', freq: 900, q: 0.7, gain: 0.018, attack: 0.4, sweepTo: 1600, wet: 0.8 });
+            this._tone({ freq: 440, dur: 2.8, gain: 0.016, attack: 0.9, wet: 1 });
+            this._tone({ freq: 659, dur: 2.8, gain: 0.009, attack: 1.2, wet: 1, when: 0.25 });
+        },
+        /** Pasar a la siguiente parte del recuerdo: como una ráfaga suave de viento. */
+        memoryPage() {
+            this._noise({ dur: 0.45, type: 'bandpass', freq: 1700, q: 0.9, gain: 0.022, attack: 0.12, sweepTo: 800, wet: 0.6 });
+            this._tone({ freq: 587, dur: 1.6, gain: 0.006, attack: 0.5, wet: 1 });
+        }
+    });
 
     window.SFX = SFX;
     document.addEventListener('visibilitychange', () => document.hidden ? SFX.sleep() : SFX.wake());

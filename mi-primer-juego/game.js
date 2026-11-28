@@ -118,21 +118,54 @@
         // El palo del abuelo: aparece clavado en el bosque, poco después de despertar
         stick: { x: 650, y: 560 },
         // Recuerdos: aparecen cuando el niño ya lleva el palo y pasa cerca.
-        // bush: 'small' | 'big' (zarza con moras) · music: el soundtrack suena apagado un momento
+        //   pages: cada recuerdo se cuenta por partes. La primera aparece sola al pasar;
+        //   las siguientes llegan con E / clic / toque, o solas si el niño se queda quieto junto al recuerdo.
+        //   bush: 'small' | 'big' (zarza con moras) · music: el soundtrack se abre · dark: lo cierra · blur: niebla
+        // Los textos sugieren más de lo que dicen: imágenes y silencios, nunca nombres ni hechos explícitos.
+        // El orden sigue el viaje: la rama → los domingos en el bosque → aprender a caminar como él
+        // → cruzar más allá (y la roca te hace correr) → la caída, la risa y las moras
+        // → los días que se llenan → el lugar vacío en el camino → la rama que volvió sola.
         memories: [
-            { x: 650,  y: 560, stick: true, text: 'Él nunca usó un bastón comprado…\nrecogía una rama del camino, y esta me estaba esperando.' },
-            { x: 2560, y: 540, bush: 'small', text: 'Él le ponía nombre a cada hoja del camino…\ny hoy ya no recuerdo ni la mitad.' },
-            { x: 4540, y: 560, bush: 'small', text: 'A veces el bosque estaba lleno de voces,\ny a veces solo se oían nuestros pasos.' },
-            { x: 5190, y: 560, text: 'Una vez corrimos por aquí sin saber de qué huíamos…\ncomo ahora.' },
-            { x: 6330, y: 560, bush: 'big', music: true, text: 'Una vez me caí aquí, y en vez de llorar nos reímos…\ny él me levantó con un puñado de moras en la mano.' },
-            { x: 6800, y: 560, dark: true, text: 'No todos lograron salir de aquí…\nalgunos se quedaron envueltos en sus propios pensamientos.' },
-            { x: 8560, y: 560, text: 'Con el tiempo, sus pasos se hicieron más lentos…\ny sus visitas, cada vez más cortas.' },
+            { x: 650,  y: 560, stick: true, pages: [
+                'Esta rama… la reconocería en cualquier parte.',
+                'Él nunca compró un bastón.\nLe bastaba cualquier rama del camino.',
+                'Yo siempre buscaba una más pequeña…\npara que mis pasos se parecieran a los suyos.'] },
+            { x: 2560, y: 540, bush: 'small', pages: [
+                'Los domingos, el bosque era nuestro.',
+                'Había días de muchas voces,\nde risas que se adelantaban por el sendero…',
+                '…y días de solo dos pares de pasos,\ny un silencio que no hacía falta llenar.'] },
+            { x: 4540, y: 560, bush: 'small', pages: [
+                'Él caminaba despacio, apoyado en su rama.',
+                'Yo le copiaba el paso…\ncomo si así pudiera llegar a ser como él.'] },
+            // justo antes de la roca: cruzaron más allá… y la roca te hace correr
+            { x: 5190, y: 560, pages: [
+                'Una vez cruzamos más allá de donde se podía.',
+                'Una voz a lo lejos…\ny echamos a correr sin mirar atrás.'] },
+            { x: 6330, y: 560, bush: 'big', music: true, pages: [
+                'Caímos los dos, enredados en el camino.',
+                'Esperé el regaño…\ny en cambio llegó su risa. Y después la mía.',
+                'Al levantarnos, ahí estaba: un árbol enorme, lleno de moras.\nNinguno de los dos tuvo prisa por volver.'] },
+            { x: 6800, y: 560, dark: true, pages: [
+                'Aquí el bosque se cierra.',
+                'Hay quien se queda quieto tanto tiempo…\nque termina envuelto en lo que piensa.'] },
+            { x: 8560, y: 560, pages: [
+                'Después, los días empezaron a llenarse.',
+                'Siempre había algo urgente,\nalgo que no podía esperar.',
+                'Él sí podía esperar.\nEso pensé.'] },
             // en la niebla: recuerdos borrosos, que se enfocan al acercarse
-            { x: 8850, y: 560, blur: true, text: 'Hay cosas que ya no recuerdo bien…\nsu voz, su risa, el camino de vuelta.' },
-            { x: 9600, y: 560, blur: true, text: 'Un día ya no me esperó para caminar…\nese último camino lo tuvo que recorrer solo.' },
-            { x: 10350, y: 560, blur: true, dark: true, text: 'Nadie me avisó que aquella caminata\nsería la última.' },
+            { x: 8850, y: 560, blur: true, pages: [
+                'Él me guardaba un lugar en el camino.',
+                'Y yo seguía diciendo: «pronto».'] },
+            { x: 9600, y: 560, blur: true, pages: [
+                'Un día salió a caminar con su rama, como siempre…',
+                '…pero esa vez el camino fue más corto.'] },
+            { x: 10350, y: 560, blur: true, dark: true, pages: [
+                'La rama volvió sola.',
+                'Nunca supe cuál había sido\nnuestra última caminata.'] },
             // después de romper el ciclo
-            { x: 12150, y: 560, music: true, text: 'La última vez me preguntó cuándo volveríamos al bosque…\nle prometí que pronto, y hoy, por fin, lo estoy cumpliendo.' }
+            { x: 12150, y: 560, music: true, pages: [
+                'Hay palabras que se quedaron en el camino…',
+                '…pero todavía puedo caminar por los dos.\nY esta vez no voy a soltar su rama.'] }
         ],
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
@@ -153,24 +186,46 @@
     };
 
     // El ciclo: lo que piensa cada vez que vuelve al mismo lugar, y al romperlo
+    //   (la culpa: pensar en círculo)
     const LOOP_TEXTS = [
         '',
         'Otra vez aquí…',
-        'Camino y camino,\ny siempre termino en el mismo lugar.',
-        'Estas paredes no son de piedra…\nlas levanté yo, sin darme cuenta.',
+        'Si hubiera vuelto antes…\nsi hubiera dicho que sí una sola vez más…',
+        'Le doy vueltas y vueltas a lo mismo,\ncomo si así pudiera cambiar algo.',
         'Algo me sigue…\ny creo que siempre ha estado ahí.',
-        'Ya no quiero seguir huyendo…\nquizá solo tenga que dejar que me alcance.'
+        'Ya no quiero seguir huyendo de esto…\nquizá solo tenga que dejar que me alcance.'
     ];
-    const LOOP_BREAK = 'Esta oscuridad no se va a ir del todo…\npero ahora camina detrás de mí: es mi sombra, no soy yo.';
+    const LOOP_BREAK = 'Esto no se va a ir del todo…\npero ahora camina detrás de mí. Es mi sombra, no soy yo.';
 
-    // Monólogo interno en la habitación (cada línea se puede adelantar con una tecla)
+    // Monólogo interno en la habitación (una tecla completa la línea; otra pasa a la siguiente).
+    // Presenta la pérdida sin contarla: solo la rama en la esquina. El bosque cuenta el resto.
     const MONOLOGUE = [
-        'Otra noche más mirando el mismo techo…',
-        'todo sigue en su sitio, menos yo.',
-        '¿Debería redecorar mi habitación?',
-        '…o quizá lo que necesita un cambio no es la habitación.'
+        'Otra noche mirando el mismo techo…',
+        'Mañana habrá que correr otra vez.\nSiempre hay algo que hacer.',
+        'En la esquina sigue su rama.',
+        'Nadie la ha vuelto a sacar a caminar.'
     ];
-    const MONO_SINK = 'Hace tanto que no salgo a caminar…';
+    const MONO_SINK = 'Ojalá pudiera caminar con él\nuna vez más…';
+
+    // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez.
+    const THOUGHTS = {
+        respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
+        cocoon:  'Casi me quedo ahí, envuelto…\nigual que me fui encerrando en mis días.'
+    };
+
+    // Epílogo: la habitación de día
+    const EPILOGUE = {
+        wake:    'Ya es de día…',
+        curtain: 'Hace mucho que no dejaba entrar la luz…\ny la habitación ya se ve distinta.',
+        stick:   'Su rama.\nHoy sí la voy a sacar a caminar.',
+        missing: 'Me falta algo…',
+        calls:   ['—¡Chiqui, a comer!', '—¿Chiqui? Te estamos esperando.'],
+        answer:  '—¡Ya voy!',
+        leave:   'Todavía hay gente que me está esperando…\ny esta vez no voy a dejar pasar tanto tiempo.'
+    };
+
+    // Ritmo de lectura de los recuerdos: segundos que se quedan en pantalla después de condensarse
+    const READ_BASE = 2.4, READ_PER_CHAR = 0.055, READ_STILL = 1.6;   // READ_STILL: quieto este tiempo extra → pasa de página solo
 
     // Habitación: zoom inicial y las dos poses del niño (coordenadas locales, cama en y = 0)
     const ROOM_ZOOM = 1.8;
@@ -226,6 +281,11 @@
             scene.smokes.push(this);
         }
         get text() { return this._text; }
+        /** Segundos que tarda en condensarse del todo (todas las líneas). */
+        get revealTime() { return Math.max(0, this.lines.length - 1) * SMOKE_STAGGER + SMOKE_REVEAL; }
+        get revealed() { return this.reveal >= this.revealTime; }
+        /** Completa la aparición al instante (para quien lee rápido). */
+        complete() { this.reveal = Math.max(this.reveal, this.revealTime); return this; }
         get width() { return this.lines.reduce((w, l) => Math.max(w, l.main.width), 0); }
         _parts() { return [this.blob, ...this.lines.flatMap(l => [...l.ghosts, l.main])]; }
         _apply() {
@@ -477,7 +537,15 @@
                 if (sc.isFullscreen) sc.stopFullscreen(); else sc.startFullscreen();
             });
             // un toque sobre un botón de la interfaz (p. ej. el icono de volumen) no cuenta como "empezar"
-            this.input.on('pointerdown', (p, over) => { if (this.panelOpen || (over && over.length)) return; this.anyInput(); });
+            // E / Enter (o un toque en la mitad de arriba): completar el recuerdo o pasar a la siguiente página
+            const recall = () => { if (!this.panelOpen) this.memoryAction(); };
+            kb.on('keydown-E', recall);
+            kb.on('keydown-ENTER', recall);
+            this.input.on('pointerdown', (p, over) => {
+                if (this.panelOpen || (over && over.length)) return;
+                if (p.y < VIEW_H * 0.45 && this.memoryAction()) return;
+                this.anyInput();
+            });
             kb.on('keydown-V', () => this.togglePanel());
             kb.on('keydown-ESC', () => { if (this.panelOpen) this.togglePanel(); });
             kb.on('keydown-UP', () => this.panelKey(0, -1));
@@ -528,7 +596,7 @@
             this.subtitle = this.add.text(VIEW_W / 2, VIEW_H * 0.3 + 92, this.isTouch ? 'toca para empezar' : 'pulsa cualquier tecla', {
                 fontFamily: serif, fontSize: '26px', fontStyle: 'italic', color: '#b8b8b8'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(30).setAlpha(0);
-            this.credits = this.add.text(VIEW_W - 28, VIEW_H - 24, 'M  silencio     V  volumen     F  pantalla completa     R  reintentar', {
+            this.credits = this.add.text(VIEW_W - 28, VIEW_H - 24, 'E  recordar     M  silencio     V  volumen     F  pantalla completa     R  reintentar', {
                 fontFamily: serif, fontSize: '18px', color: '#8a8a8a'
             }).setOrigin(1, 1).setScrollFactor(0).setDepth(30).setAlpha(0);
             this.toastText = this.add.text(28, VIEW_H - 24, '', {
@@ -559,8 +627,11 @@
                 // el soundtrack es "la realidad": suena en la habitación y se apaga al adentrarse en el bosque
                 SFX.playMusic({ volume: MUSIC.room.vol, fade: 1.5, restart: true });
                 this.startRoomIntro();
-            } else if (this.state === 'intro' && this.monoIdx < MONOLOGUE.length && this.t - this.monoShownAt > 0.7) {
-                this.nextMono();                                    // adelantar el monólogo
+            } else if (this.state === 'intro' && this.monoIdx < MONOLOGUE.length && this.t - this.monoShownAt > 0.35) {
+                // primero se completa la línea; la siguiente tecla pasa a la otra
+                const t = this.monoText;
+                if (t && t.text && !t.revealed) { this.tweens.killTweensOf(t); t.setAlpha(0.9); t.complete(); }
+                else this.nextMono();
             } else if (this.state === 'credits' && !this.creditsReady) {
                 if (this.creditPage >= 0 && this.t - this.creditPageAt > 1.5) this.nextCreditPage();   // adelantar una pantalla
             } else if (this.state === 'credits' && this.creditsReady) {
@@ -763,20 +834,69 @@
             this.stickGroundGlow = this.add.image(St.x + 5, St.y - 40, 'glow').setBlendMode(Phaser.BlendModes.ADD)
                 .setDepth(11.5).setScale(0.9).setAlpha(0).setVisible(!this.hasStick);
 
-            // recuerdos
+            // recuerdos: cada uno se cuenta por páginas (ver LEVEL.memories)
             this.memories = L.memories.map(m => {
-                const o = { ...m, seen: false };
+                const o = { ...m, seen: false, read: false, page: 0, pin: 0, still: 0, vis: 0, tx: m.x };
                 if (m.bush) {
                     const big = m.bush === 'big';
                     o.bushImg = this.add.image(m.x, m.y + 6, big ? 'brambleBig' : 'bramble').setOrigin(0.5, 1).setDepth(9.5);
                     o.bushGlow = this.add.image(m.x, m.y - (big ? 70 : 32), 'glow').setBlendMode(Phaser.BlendModes.ADD)
                         .setDepth(9.6).setScale(big ? 2.2 : 1.1).setAlpha(0);
                 }
-                o.txt = this.smokeText(m.x, m.y - 190, m.text, { fontSize: '30px' }).setAlpha(0);
-                o.vis = 0;
+                o.txt = this.smokeText(m.x, m.y - 190, m.pages[0], { fontSize: '30px' }).setAlpha(0);
                 return o;
             });
+            this.thoughts = [];              // pensamientos que nacen de lo que hace el jugador
+            this.activeMem = null;           // el recuerdo que se está leyendo (solo uno a la vez)
+            this.saidThought = {};
+            this.storyPrev = this.state;
+            // indicador discreto: «E · seguir recordando»
+            this.memPrompt = this.add.text(0, 0, '', {
+                fontFamily: serif, fontStyle: 'italic', fontSize: '19px', color: '#f0f0f0',
+                stroke: 'rgba(0,0,0,0.85)', strokeThickness: 4
+            }).setOrigin(0.5).setDepth(14.72).setAlpha(0).setLetterSpacing(1);
+            this.memPromptTxt = this.isTouch ? 'toca arriba  ·  seguir recordando' : 'E  ·  seguir recordando';
             this.musicSwell = 0;
+        }
+
+        /** Segundos que una página se queda en pantalla después de condensarse. */
+        readTime(s) { return READ_BASE + s.replace(/\s+/g, ' ').length * READ_PER_CHAR; }
+
+        /** Muestra la página `i` de un recuerdo (o pensamiento). */
+        memShow(m, i) {
+            m.page = i;
+            m.txt.setText(m.pages[i]);
+            m.pin = this.readTime(m.pages[i]);
+            m.still = 0;
+            if (i > 0) SFX.memoryPage();
+        }
+
+        /** Un pensamiento que nace de una acción (levantarse, salir del capullo…). Una sola vez cada uno. */
+        thought(key) {
+            if (this.saidThought[key]) return;
+            this.saidThought[key] = true;
+            const px = this.player.body.center.x;
+            const o = { x: px, tx: px, y: 560, pages: [THOUGHTS[key]], thought: true, seen: true, read: false, page: 0, pin: 0, still: 0, vis: 0 };
+            o.txt = this.smokeText(px, 370, o.pages[0], { fontSize: '28px' }).setAlpha(0);
+            this.memShow(o, 0);
+            this.thoughts.push(o);
+            this.activeMem = o;
+            SFX.memory(false);
+        }
+
+        /**
+         * E / Enter / clic o toque en la parte de arriba: si el texto aún se está condensando,
+         * se completa al instante; si ya se lee, pasa a la siguiente página; en la última, se despide.
+         * Devuelve true si había un recuerdo que atender.
+         */
+        memoryAction() {
+            const m = this.activeMem;
+            if (!m || m.vis < 0.2 || !(this.state === 'play' || this.state === 'ending')) return false;
+            if (!m.txt.revealed) { m.txt.complete(); return true; }
+            if (m.page < m.pages.length - 1) { this.memShow(m, m.page + 1); return true; }
+            m.read = true;
+            m.pin = Math.min(m.pin, 0.5);
+            return true;
         }
 
         /**
@@ -833,29 +953,80 @@
                 if (this.state === 'play' && this.onGround && Math.abs(px - St.x) < 26) this.pickStick();
             }
 
-            // recuerdos: solo se muestra uno a la vez (el más cercano), para que los textos nunca se monten
-            let active = null, activeD = 270;
-            this.memories.forEach(m => {
-                const d = Math.abs(px - m.x);
-                if (m.seen && d < activeD) { active = m; activeD = d; }
-            });
-            const othersVisible = this.memories.some(m => m !== active && m.vis > 0.12);
-            this.memories.forEach(m => {
-                const d = Math.abs(px - m.x);
-                if (!m.seen && alive && this.hasStick && d < 150) {
-                    m.seen = true;
-                    if (m.bushGlow) {
-                        this.tweens.add({ targets: m.bushGlow, alpha: 0.45, duration: 900, yoyo: true, hold: 600,
-                            onComplete: () => this.tweens.add({ targets: m.bushGlow, alpha: 0.12, duration: 1200 }) });
-                    }
-                    if (m.dark) SFX.creak(); else if (!m.stick) SFX.checkpoint();
+            // pensamientos que nacen de lo que acaba de pasar
+            if (this.storyPrev !== this.state) {
+                if (this.storyPrev === 'dead' && this.state === 'play' && this.hasStick) this.thought('respawn');
+                if (this.storyPrev === 'cocoon' && this.state === 'play') this.thought('cocoon');
+                this.storyPrev = this.state;
+            }
+
+            // un recuerdo despierta al pasar cerca con el palo en la mano
+            for (const m of this.memories) {
+                if (m.seen || !alive || !this.hasStick || Math.abs(px - m.x) >= 150) continue;
+                m.seen = true;
+                this.memShow(m, 0);
+                if (this.activeMem && this.activeMem !== m) this.activeMem.pin = 0;
+                this.activeMem = m;
+                if (m.bushGlow) {
+                    this.tweens.add({ targets: m.bushGlow, alpha: 0.45, duration: 900, yoyo: true, hold: 600,
+                        onComplete: () => { if (!m.read) this.tweens.add({ targets: m.bushGlow, alpha: 0.14, duration: 1200 }); } });
                 }
-                const show = m === active && !othersVisible && this.state !== 'credits';
-                m.vis = lerp(m.vis, show ? 0.85 : 0, show ? 0.03 : 0.08);
-                // en la niebla los recuerdos se deshacen de lejos y se enfocan al acercarse
-                m.txt.setAlpha(m.vis);
-                m.txt.blurK = m.blur ? clamp((d - 40) / 210, 0, 1) * 0.7 : 0.1;
-            });
+                if (!m.stick) SFX.memory(!!m.dark);
+            }
+
+            // solo se lee uno a la vez: el activo, mientras le quede tiempo de lectura o el niño siga cerca;
+            // si no, el recuerdo ya visto más cercano (como un eco)
+            let act = this.activeMem;
+            if (act && act.pin <= 0 && (act.thought || Math.abs(px - act.x) > 270)) act = null;
+            if (!act) {
+                let best = 270;
+                for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && d < best) { best = d; act = m; } }
+            }
+            this.activeMem = act;
+
+            const canRead = alive && this.state !== 'credits';
+            const cam = this.cameras.main, lo = cam.scrollX + 340, hi = cam.scrollX + VIEW_W - 340;
+            for (const m of this.memories) this.updateMemory(m, act, px, dt, canRead, lo, hi);
+            for (let i = this.thoughts.length - 1; i >= 0; i--) {
+                const o = this.thoughts[i];
+                this.updateMemory(o, act, px, dt, canRead, lo, hi);
+                if (o !== act && o.vis < 0.01) { o.txt.destroy(); this.thoughts.splice(i, 1); }
+            }
+
+            // el indicador discreto, debajo del texto, cuando queda más por recordar
+            const p = this.memPrompt;
+            const showP = !!act && canRead && act.vis > 0.35 && act.txt.revealed && act.page < act.pages.length - 1;
+            if (showP) {
+                p.setText(this.memPromptTxt)
+                    .setPosition(act.tx, act.txt.y + act.txt.lines.length * act.txt.lineH / 2 + 30);
+            }
+            p.setAlpha(lerp(p.alpha, showP ? 0.5 + 0.18 * Math.sin(this.t * 2.4) : 0, 1 - Math.exp(-dt * 8)));
+        }
+
+        /** Un recuerdo o pensamiento: tiempo de lectura, página siguiente, posición en pantalla y opacidad. */
+        updateMemory(m, act, px, dt, canRead, lo, hi) {
+            const isAct = m === act && canRead, last = m.page >= m.pages.length - 1;
+            if (isAct && m.txt.revealed) {
+                m.pin -= dt;
+                // quedarse quieto junto al recuerdo también lo hace avanzar: detenerse es recordar
+                const still = this.onGround && Math.abs(this.player.body.velocity.x) < 12 && Math.abs(px - m.x) < 230;
+                m.still = still && !last ? m.still + dt : 0;
+                if (m.still > this.readTime(m.pages[m.page]) * 0.5 + READ_STILL) this.memShow(m, m.page + 1);
+                else if (last && m.pin <= 0) m.read = true;
+            }
+            if (m.read && m.bushGlow && !m.glowDone) {
+                m.glowDone = true;
+                this.tweens.add({ targets: m.bushGlow, alpha: 0.05, duration: 2000 });
+            }
+            // mientras se lee, el texto no se queda atrás: se desliza hasta el borde de la pantalla
+            const target = m.thought ? px : isAct && m.pin > 0 ? clamp(m.x, lo, hi) : m.x;
+            m.tx = lerp(m.tx, target, 1 - Math.exp(-dt * 5));
+            m.txt.setPosition(m.tx);
+            const want = !isAct ? 0 : m.pin > 0 ? 0.9 : m.read ? 0.42 : 0.72;
+            m.vis = lerp(m.vis, want, 1 - Math.exp(-dt * (want > m.vis ? 2.2 : 5)));
+            m.txt.setAlpha(m.vis);
+            // en la niebla los recuerdos se deshacen de lejos y se enfocan al acercarse (pero se pueden leer)
+            m.txt.blurK = m.blur ? clamp((Math.abs(px - m.x) - 40) / 210, 0, 1) * (isAct && m.pin > 0 ? 0.3 : 0.7) : 0.1;
         }
 
         pickStick() {
@@ -885,8 +1056,17 @@
 
         createNight() {
             const LP = LEVEL.loop;
-            this.darkImg = this.add.image(0, 0, 'darkness').setScrollFactor(0).setDepth(14.5).setAlpha(0);
+            // la escena se reutiliza al reiniciar (scene.restart): todo el estado de la noche empieza de cero
             this.darkA = 0; this.fogK = 0; this.loopK = 0;
+            this.merging = false; this.mergeEv = null; this.blinking = false; this.lightHum = false;
+            this.stickBlink = false; this.stickBoost = 0; this.dread = 0;
+
+            // oscuridad: el círculo de luz (imagen con un agujero suave) y cuatro bandas negras alrededor
+            // que tapan lo que la imagen no alcanza (jugador en un foso, cámara contra el borde, temblores).
+            // Se crean una sola vez y se reutilizan cada fotograma.
+            this.darkImg = this.add.image(0, 0, 'darkness').setScrollFactor(0).setDepth(14.5).setAlpha(0).setVisible(false);
+            this.darkBands = [0, 1, 2, 3].map(() => this.add.rectangle(0, 0, 1, 1, 0x000000).setOrigin(0)
+                .setScrollFactor(0).setDepth(14.5).setAlpha(0).setVisible(false));
 
             // raíces
             this.rootG = this.add.graphics().setDepth(11.2);
@@ -917,6 +1097,30 @@
 
         resetRoots() { this.roots.forEach(r => { r.phase = 'idle'; r.t = 0; r.h = 0; }); }
 
+        /** Coloca la oscuridad: el agujero de luz centrado en (cx, cy) en pantalla y las cuatro bandas
+         *  que cubren el resto de la vista con un margen, para que nunca quede una franja iluminada.
+         *  Los bordes caen en píxeles enteros y las piezas se tocan sin solaparse: con alfa < 1 un
+         *  solape se vería como una línea más oscura. */
+        placeDarkness(cx, cy, radius, a) {
+            const d = this.darkImg, on = a > 0.01;
+            d.setVisible(on);
+            for (let i = 0; i < 4; i++) this.darkBands[i].setVisible(false);
+            if (!on) return;
+            const s = radius / 150, hw = Math.round(d.width * s / 2), hh = Math.round(d.height * s / 2);
+            const x0 = Math.round(cx) - hw, y0 = Math.round(cy) - hh, x1 = x0 + 2 * hw, y1 = y0 + 2 * hh;
+            d.setPosition(x0 + hw, y0 + hh).setDisplaySize(2 * hw, 2 * hh).setAlpha(a);
+            const M = 80, L = -M, T = -M, R = VIEW_W + M, B = VIEW_H + M;      // margen para los temblores
+            const l = clamp(x0, L, R), r = clamp(x1, L, R), t = clamp(y0, T, B), b = clamp(y1, T, B);
+            this.darkBand(0, L, T, R - L, t - T, a);        // arriba
+            this.darkBand(1, L, b, R - L, B - b, a);        // abajo
+            this.darkBand(2, L, t, l - L, b - t, a);        // izquierda
+            this.darkBand(3, r, t, R - r, b - t, a);        // derecha
+        }
+
+        darkBand(i, x, y, w, h, a) {
+            if (w > 0 && h > 0) this.darkBands[i].setPosition(x, y).setScale(w, h).setAlpha(a).setVisible(true);
+        }
+
         updateNight(dt) {
             const b = this.player.body, px = b.center.x, F = LEVEL.fog, LP = LEVEL.loop;
             const alive = this.state === 'play';
@@ -931,8 +1135,7 @@
             const cam = this.cameras.main;
             const flick = 1 + Math.sin(this.t * 2.3) * 0.04 + (Math.random() < 0.03 ? -0.12 : 0);
             const radius = lerp(230, 320, this.loopK) * flick * (1 + this.loopProgress * 0.6);
-            this.darkImg.setPosition(b.center.x - cam.scrollX, b.center.y - 12 - cam.scrollY)
-                .setScale(radius / 150).setAlpha(this.darkA).setVisible(this.darkA > 0.01);
+            this.placeDarkness(b.center.x - cam.scrollX, b.center.y - 12 - cam.scrollY, radius, this.darkA);
 
             /* ---- raíces que brotan del suelo ---- */
             const g = this.rootG; g.clear();
@@ -963,8 +1166,10 @@
             const gateOpen = this.loopN >= LOOP_TEXTS.length - 1;          // ya lo pensó todo
             const nearLight = Math.abs(px - LP.spot) < 60;
             this.stickBlink = !this.loopBroken && gateOpen && nearLight && this.loopK > 0.5;
+            if (this.merging && this.state === 'dead') this.cancelMerge();    // murió (o reinició) mientras la sombra llegaba
             if (!this.loopBroken && !this.merging) {
-                if (alive && px > LP.b && !this.blinking) this.loopTeleport();
+                // el parpadeo no pisa otro fundido en curso (p. ej. el de reaparecer): espera a que termine
+                if (alive && px > LP.b && !this.blinking && !cam.fadeEffect.isRunning) this.loopTeleport();
                 const still = alive && gateOpen && this.onGround && nearLight && Math.abs(b.velocity.x) < 15;
                 this.stillT = still ? this.stillT + dt : Math.max(0, this.stillT - dt * 1.5);
                 this.loopProgress = clamp(this.stillT / LP.needed, 0, 1);
@@ -1015,7 +1220,10 @@
             if (this.merging) return;
             this.merging = true;
             SFX.blink();
-            this.time.delayedCall(1300, () => {
+            this.mergeEv = this.time.delayedCall(1300, () => {
+                this.mergeEv = null;
+                if (!this.merging) return;
+                if (this.state !== 'play') { this.cancelMerge(); return; }
                 const S = this.shade;
                 S.merged = true;
                 const px = this.player.body.center.x;
@@ -1024,6 +1232,12 @@
                 this.merging = false;
                 this.breakLoop();
             });
+        }
+
+        /** Si muere (o reinicia) mientras la sombra lo alcanza, el ciclo sigue: tendrá que volver a quedarse quieto. */
+        cancelMerge() {
+            if (this.mergeEv) { this.mergeEv.remove(false); this.mergeEv = null; }
+            this.merging = false; this.stillT = 0; this.loopProgress = 0; this.lightHum = false;
         }
 
         drawRoot(g, r) {
@@ -1058,16 +1272,19 @@
             SFX.blink();
             cam.fadeOut(170, 0, 0, 0);
             cam.once('camerafadeoutcomplete', () => {
-                const b = this.player.body, vx = b.velocity.x, vy = b.velocity.y;
-                b.reset(b.center.x - D, b.center.y);
-                b.setVelocity(vx, vy);
-                cam.scrollX -= D;
-                this.scarf.forEach(s => { s.x -= D; s.px -= D; });
-                this.shade.x -= D;
-                this.loopN++;
-                this.loopSmoke.setText(LOOP_TEXTS[Math.min(this.loopN, LOOP_TEXTS.length - 1)]).setPosition(LP.a + 330, 360).setAlpha(0);
-                cam.fadeIn(360, 0, 0, 0);
+                if (!this.blinking) return;                     // la escena se reinició entretanto
                 this.blinking = false;
+                if (this.state === 'play') {                    // si murió durante el parpadeo, de él se encarga respawn()
+                    const b = this.player.body, vx = b.velocity.x, vy = b.velocity.y;
+                    b.reset(b.center.x - D, b.center.y);
+                    b.setVelocity(vx, vy);
+                    cam.scrollX -= D;
+                    this.scarf.forEach(s => { s.x -= D; s.px -= D; });
+                    this.shade.x -= D;
+                    this.loopN++;
+                    this.loopSmoke.setText(LOOP_TEXTS[Math.min(this.loopN, LOOP_TEXTS.length - 1)]).setPosition(LP.a + 330, 360).setAlpha(0);
+                }
+                cam.fadeIn(360, 0, 0, 0);
             });
         }
 
@@ -1114,11 +1331,17 @@
             this.pushing = false;
             this.scarf = [];
             for (let i = 0; i < 9; i++) this.scarf.push({ x: cp.x, y: cp.y - 48, px: cp.x, py: cp.y - 48 });
+            this.scarfK = 1;
+            // contorno del torso y sus puntos ya transformados: se reutilizan cada fotograma
+            this.torsoShape = [[-6.5, 2], [7, 2], [4.5, -19], [-4.5, -19]];
+            this.torsoPts = this.torsoShape.map(() => ({ x: 0, y: 0 }));
+            // cámara: pequeño adelanto hacia donde corre y suavizado independiente de los Hz
+            this.camLook = 0; this.camLookSet = null; this.camLerpSet = null;
         }
 
         groundAt(x) {
             let best = LEVEL.height;
-            LEVEL.solids.forEach(s => { if (!s.invisible && x >= s.x && x <= s.x + s.w && s.y < best) best = s.y; });
+            for (const s of LEVEL.solids) if (!s.invisible && x >= s.x && x <= s.x + s.w && s.y < best) best = s.y;
             return best;
         }
 
@@ -1177,7 +1400,7 @@
                     }
                 } else box.body.setVelocityX(0);
                 const moving = Math.abs(box.body.velocity.x) > 5 && box.body.blocked.down;
-                SFX.loop('scrape', { freq: 260, q: 1.5, brown: true });
+                SFX.loop('scrape', this.loopCfg.scrape);
                 SFX.setLoop('scrape', moving ? 0.25 + Math.abs(box.body.velocity.x) / P.pushSpeed * 0.6 : 0, 180 + Math.abs(box.body.velocity.x));
                 if (this.pushing) {
                     this.effortT = (this.effortT || 0) + dt;
@@ -1193,12 +1416,13 @@
                 SFX.jump();
                 this.dustFx.explode(5, b.center.x, b.bottom);
             }
-            if (!jumpHeld && b.velocity.y < -200) b.setVelocityY(b.velocity.y * 0.86);   // salto variable
+            // salto variable (el freno va por tiempo: a 30 o 144 Hz el salto corto mide lo mismo que a 60)
+            if (!jumpHeld && b.velocity.y < -200) b.setVelocityY(b.velocity.y * Math.pow(0.86, dt * 60));
 
             // aterrizaje
             if (onGround && !this.wasOnGround && this.prevVy > 300) {
                 const f = clamp(this.prevVy / 950, 0.2, 1);
-                SFX.land(f);
+                SFX.land(f * (0.9 + Math.random() * 0.2));         // un poco distinto cada vez, para que no suene a máquina
                 this.dustFx.explode(4 + (f * 8 | 0), b.center.x, b.bottom);
                 if (this.prevVy > 850) this.cameras.main.shake(140, 0.004);
                 this.landSquash = f;
@@ -1214,7 +1438,7 @@
                 this.phase += dt * Math.max(spd, this.pushing ? 60 : 0) * (this.pushing ? 0.05 : 0.042);
                 if (Math.floor(this.phase / Math.PI) !== before) SFX.step(this.standingOnBox() ? 'wood' : 'grass');
             } else if (onGround) {
-                this.phase = Math.round(this.phase / Math.PI) * Math.PI + (this.phase % Math.PI) * 0.8;
+                this.phase = Math.round(this.phase / Math.PI) * Math.PI + (this.phase % Math.PI) * Math.pow(0.8, dt * 60);
             }
             this.landSquash = Math.max(0, (this.landSquash || 0) - dt * 4);
         }
@@ -1225,26 +1449,38 @@
         }
 
         /** Bufanda: cadena de puntos con integración Verlet. */
+        //   Pensada para pasos de 1/60 s. Para que se mueva igual a cualquier frecuencia de pantalla:
+        //   - a 30 Hz (o en un fotograma lento) se dan dos pasos con el ancla a medio camino;
+        //   - a 120/144 Hz el paso es más corto: el amortiguado va por tiempo (0.9 cada 1/60 s),
+        //     viento y gravedad escalan con k² y hay menos iteraciones de la cuerda por paso.
+        //   A 60 Hz es el mismo cálculo de siempre (k ≈ 1, un paso, 5 iteraciones).
         updateScarf(dt, anchorX, anchorY) {
             const s = this.scarf, n = s.length, seg = 5.2;
             const wind = Math.sin(this.t * 1.3) * 0.25 + Math.sin(this.t * 3.7) * 0.1 - 0.05;
-            s[0].x = anchorX; s[0].y = anchorY;
-            const k = dt * 60;
-            for (let i = 1; i < n; i++) {
-                const p = s[i];
-                const vx = (p.x - p.px) * 0.9, vy = (p.y - p.py) * 0.9;
-                p.px = p.x; p.py = p.y;
-                p.x += vx + wind * 0.4 * k; p.y += vy + 0.32 * k;
-            }
-            for (let it = 0; it < 5; it++) {
+            const K = dt * 60, steps = Math.max(1, Math.ceil(K - 0.25)), k = K / steps;
+            const keep = Math.pow(0.9, k) * clamp(k / (this.scarfK || k), 0.5, 2), kk = k * k;
+            const its = clamp(Math.round(5 * k), 2, 5);
+            this.scarfK = k;
+            const ax0 = s[0].x, ay0 = s[0].y;
+            for (let st = 1; st <= steps; st++) {
+                const ax = ax0 + (anchorX - ax0) * st / steps, ay = ay0 + (anchorY - ay0) * st / steps;
+                s[0].x = ax; s[0].y = ay;
                 for (let i = 1; i < n; i++) {
-                    const a = s[i - 1], b = s[i];
-                    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
-                    const diff = (d - seg) / d;
-                    if (i === 1) { b.x -= dx * diff; b.y -= dy * diff; }
-                    else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
+                    const p = s[i];
+                    const vx = (p.x - p.px) * keep, vy = (p.y - p.py) * keep;
+                    p.px = p.x; p.py = p.y;
+                    p.x += vx + wind * 0.4 * kk; p.y += vy + 0.32 * kk;
                 }
-                s[0].x = anchorX; s[0].y = anchorY;
+                for (let it = 0; it < its; it++) {
+                    for (let i = 1; i < n; i++) {
+                        const a = s[i - 1], b = s[i];
+                        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
+                        const diff = (d - seg) / d;
+                        if (i === 1) { b.x -= dx * diff; b.y -= dy * diff; }
+                        else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
+                    }
+                    s[0].x = ax; s[0].y = ay;
+                }
             }
         }
 
@@ -1343,7 +1579,7 @@
             const limb = (a, b2, w) => {
                 const A = T(a[0], a[1]), B = T(b2[0], b2[1]);
                 g.lineStyle(w, C, 1); g.lineBetween(A[0], A[1], B[0], B[1]);
-                g.fillStyle(C, 1); g.fillCircle(B[0], B[1], w / 2);
+                g.fillStyle(C, 1); this.dot(g, B[0], B[1], w / 2);
             };
 
             // bufanda (detrás)
@@ -1353,7 +1589,7 @@
                 const a = this.scarf[i - 1], c = this.scarf[i];
                 const w = lerp(5, 1.6, i / this.scarf.length);
                 g.lineStyle(w, C, 1); g.lineBetween(a.x, a.y, c.x, c.y);
-                g.fillStyle(C, 1); g.fillCircle(c.x, c.y, w / 2);
+                g.fillStyle(C, 1); this.dot(g, c.x, c.y, w / 2);
             }
 
             // pierna y brazo de atrás
@@ -1361,20 +1597,22 @@
             limb(sh, arms[1].el, 4); limb(arms[1].el, arms[1].hand, 3.6);
 
             // torso (abrigo un poco acampanado)
-            const torso = [[-6.5, 2], [7, 2], [4.5, -19], [-4.5, -19]].map(([x, y]) => {
-                const yy = hip[1] + y, xx = hip[0] + x + Math.sin(lean) * (-y);
-                return T(xx, yy);
-            });
+            const torso = this.torsoPts, sl = Math.sin(lean);
+            for (let i = 0; i < 4; i++) {
+                const [x, y] = this.torsoShape[i];
+                const P2 = T(hip[0] + x + sl * (-y), hip[1] + y);
+                torso[i].x = P2[0]; torso[i].y = P2[1];
+            }
             g.fillStyle(C, 1);
-            g.fillPoints(torso.map(([x, y]) => ({ x, y })), true);
+            g.fillPoints(torso, true);
 
             // cabeza con capucha (cabeza grande, de niño)
             const H = T(head[0], head[1]);
-            g.fillCircle(H[0], H[1], 10.5);
+            this.dot(g, H[0], H[1], 10.5);
             const hood = [T(head[0] - 5, head[1] - 9), T(head[0] - 19, head[1] + 4), T(head[0] - 3, head[1] + 9)];
             g.fillTriangle(hood[0][0], hood[0][1], hood[1][0], hood[1][1], hood[2][0], hood[2][1]);
             const nose = T(head[0] + 10.5, head[1] + 1);
-            g.fillCircle(nose[0], nose[1], 2);
+            this.dot(g, nose[0], nose[1], 2);
 
             // pierna y brazo de delante
             limb(hip, legs[0].knee, 5.5); limb(legs[0].knee, legs[0].foot, 5);
@@ -1426,9 +1664,21 @@
             this.ropeG = this.add.graphics().setDepth(11);
             this.pends = L.pendulums.map(pd => ({ ...pd, img: this.add.image(pd.x, 0, 'mace').setDepth(11), ang: 0, w: 0 }));
 
-            // agua
+            // agua (los puntos de la superficie se reutilizan: 51 de la orilla + 2 del fondo)
             this.waterG = this.add.graphics().setDepth(13);
             this.inWater = false;
+            this.waterPts = [];
+            for (let x = L.water.x; x <= L.water.x + L.water.w; x += 8) this.waterPts.push({ x, y: 0 });
+            this.waterN = this.waterPts.length;
+            this.waterPts.push({ x: L.water.x + L.water.w, y: L.water.bottom + 20 }, { x: L.water.x, y: L.water.bottom + 20 });
+
+            // objetos que se reutilizan cada fotograma (caja del jugador y ajustes de los sonidos en bucle)
+            this.plRect = { x: 0, y: 0, w: 0, h: 0 };
+            this.loopCfg = {
+                scrape: { freq: 260, q: 1.5, brown: true },
+                swing: { freq: 700, q: 0.8 },
+                rumble: { freq: 140, q: 0.7, type: 'lowpass', brown: true }
+            };
 
             // roca
             const B = L.boulder;
@@ -1463,47 +1713,55 @@
 
         updateHazards(dt) {
             const b = this.player.body;
-            const pl = { x: b.left, y: b.top, w: b.width, h: b.height };
+            const pl = this.plRect;
+            pl.x = b.left; pl.y = b.top; pl.w = b.width; pl.h = b.height;
             const alive = this.state === 'play' || this.state === 'ending';
+            // lo que queda fuera de cámara (con margen) no se dibuja ni se anima
+            const cam = this.cameras.main, vx0 = cam.scrollX - 150, vx1 = cam.scrollX + VIEW_W + 150;
 
             // trampas para osos
-            this.traps.forEach(t => {
+            for (const t of this.traps) {
                 t.glintT -= dt;
-                if (t.glintT < 0) { t.glintT = 2 + Math.random() * 3; if (!t.shut) this.tweens.add({ targets: t.glint, alpha: { from: 0, to: 0.9 }, scale: { from: 0.4, to: 1.3 }, duration: 260, yoyo: true }); }
-                if (t.shut || !alive) return;
+                if (t.glintT < 0) {
+                    t.glintT = 2 + Math.random() * 3;
+                    if (!t.shut && t.x > vx0 && t.x < vx1) this.tweens.add({ targets: t.glint, alpha: { from: 0, to: 0.9 }, scale: { from: 0.4, to: 1.3 }, duration: 260, yoyo: true });
+                }
+                if (t.shut || !alive) continue;
                 if (Math.abs(b.center.x - t.x) < 20 && b.bottom >= t.y - 6 && b.bottom <= t.y + 4) {
                     t.shut = true; t.img.setTexture('trapShut');
                     SFX.trapSnap();
                     this.cameras.main.shake(180, 0.008);
                     this.kill('trap');
                 }
-            });
+            }
 
             // fosos con estacas
-            LEVEL.pits.forEach(p => {
-                if (!alive) return;
-                if (p.boulderPit && this.boulder.state === 'wedged') return;
+            if (alive) for (const p of LEVEL.pits) {
+                if (p.boulderPit && this.boulder.state === 'wedged') continue;
                 if (b.center.x > p.x && b.center.x < p.x + p.w && b.bottom > p.y) this.kill('spikes');
-            });
+            }
             if (alive && b.top > LEVEL.height) this.kill('spikes');
 
             // péndulos
-            this.ropeG.clear();
+            const rg = this.ropeG;
+            rg.clear();
             let swingLevel = 0;
-            this.pends.forEach(pd => {
+            for (const pd of this.pends) {
                 const ang = pd.amp * Math.sin(this.t * pd.speed + pd.phase);
                 const w = pd.amp * pd.speed * Math.cos(this.t * pd.speed + pd.phase);
                 const mx = pd.x + Math.sin(ang) * pd.len, my = pd.py + Math.cos(ang) * pd.len;
                 pd.img.setPosition(mx, my).setRotation(-ang * 1.6 + this.t * 0.3);
-                // cuerda: pequeña curva para que se vea más orgánica
-                this.ropeG.lineStyle(3, 0x030303, 1);
-                const mxm = (pd.x + mx) / 2 - w * 6, mym = (pd.py + my) / 2;
-                this.ropeG.beginPath(); this.ropeG.moveTo(pd.x, pd.py);
-                for (let i = 1; i <= 12; i++) {
-                    const t = i / 12, it = 1 - t;
-                    this.ropeG.lineTo(it * it * pd.x + 2 * it * t * mxm + t * t * mx, it * it * pd.py + 2 * it * t * mym + t * t * my);
+                // cuerda: pequeña curva para que se vea más orgánica (solo si se ve)
+                if (Math.max(pd.x, mx) + 60 > vx0 && Math.min(pd.x, mx) - 60 < vx1) {
+                    rg.lineStyle(3, 0x030303, 1);
+                    const mxm = (pd.x + mx) / 2 - w * 6, mym = (pd.py + my) / 2;
+                    rg.beginPath(); rg.moveTo(pd.x, pd.py);
+                    for (let i = 1; i <= 12; i++) {
+                        const t = i / 12, it = 1 - t;
+                        rg.lineTo(it * it * pd.x + 2 * it * t * mxm + t * t * mx, it * it * pd.py + 2 * it * t * mym + t * t * my);
+                    }
+                    rg.strokePath();
                 }
-                this.ropeG.strokePath();
 
                 const dist = Math.abs(mx - b.center.x);
                 swingLevel += Math.abs(w) / (pd.amp * pd.speed) * clamp(1 - dist / 700, 0, 1);
@@ -1511,8 +1769,8 @@
                     this.player.body.setVelocity(Math.sign(w || 1) * 500, -300);
                     this.kill('mace');
                 }
-            });
-            SFX.loop('swing', { freq: 700, q: 0.8 });
+            }
+            SFX.loop('swing', this.loopCfg.swing);
             SFX.setLoop('swing', swingLevel * 0.22, 500 + swingLevel * 500);
 
             // agua
@@ -1526,10 +1784,10 @@
             }
             if (this.inWater && alive) {
                 b.setVelocityY(Math.min(b.velocity.y, 70));
-                b.setVelocityX(b.velocity.x * 0.9);
+                b.setVelocityX(b.velocity.x * Math.pow(0.9, dt * 60));      // frena igual a cualquier frecuencia
                 if (b.top > W.y + 6) this.kill('drown');
             }
-            this.drawWater();
+            this.drawWater(dt);
 
             // roca rodante
             this.updateBoulder(dt, pl, alive);
@@ -1538,22 +1796,23 @@
             this.updateSpider(dt, pl);
         }
 
-        drawWater() {
+        drawWater(dt = 1 / 60) {
             const W = LEVEL.water, g = this.waterG;
             g.clear();
             const cam = this.cameras.main;
             if (W.x > cam.scrollX + VIEW_W + 50 || W.x + W.w < cam.scrollX - 50) return;
-            this.ripple = Math.max(0, (this.ripple || 0) - 0.01);
-            const pts = [];
+            this.ripple = Math.max(0, (this.ripple || 0) - 0.6 * dt);          // la onda dura lo mismo a cualquier frecuencia
+            const pts = this.waterPts, n = this.waterN;                         // puntos reutilizados (sin copias por fotograma)
             const px = this.player.body.center.x;
-            for (let x = W.x; x <= W.x + W.w; x += 8) {
+            for (let i = 0; i < n; i++) {
+                const x = pts[i].x;
                 const r = this.ripple * Math.sin((x - px) * 0.08 - this.t * 10) * 5 * Math.exp(-Math.abs(x - px) / 120);
-                pts.push({ x, y: W.y + Math.sin(x * 0.03 + this.t * 1.6) * 1.6 + Math.sin(x * 0.07 - this.t * 2.3) * 1 + r });
+                pts[i].y = W.y + Math.sin(x * 0.03 + this.t * 1.6) * 1.6 + Math.sin(x * 0.07 - this.t * 2.3) * 1 + r;
             }
             g.fillStyle(0x0d0d0d, 0.78);
-            g.fillPoints([...pts, { x: W.x + W.w, y: W.bottom + 20 }, { x: W.x, y: W.bottom + 20 }], true);
+            g.fillPoints(pts, true);
             g.lineStyle(1.5, 0xbdbdbd, 0.45);
-            g.strokePoints(pts);
+            g.strokePoints(pts, false, false, n);
         }
 
         circleRect(cx, cy, r, R) {
@@ -1601,7 +1860,7 @@
 
             // ruido de la roca
             const near = clamp(1 - Math.abs(bo.x - px) / 900, 0, 1);
-            SFX.loop('rumble', { freq: 140, q: 0.7, type: 'lowpass', brown: true });
+            SFX.loop('rumble', this.loopCfg.rumble);
             SFX.setLoop('rumble', bo.state === 'rolling' ? (0.4 + bo.vx / 252) * near * 1.4 : 0);
             if (bo.state === 'rolling') this.cameras.main.shake(60, 0.0015 * near);
 
@@ -1633,8 +1892,12 @@
             this.cocoonHint = this.smokeText(0, 0, this.isTouch ? 'toca ↑ para liberarte' : 'salta para liberarte', {
                 fontFamily: serif, fontStyle: 'italic', fontSize: '26px'
             }).setAlpha(0);
-            const trap = this.traps.find(t => t.spider);
-            this.spiderHint = this.smokeText(trap.x, 470, 'la trampa…', {
+            const trap = this.spiderTrap = this.traps.find(t => t.spider);      // se busca una sola vez
+            this.spBase = [0, 0]; this.spKnee = [0, 0];                          // cadera y rodilla reutilizadas al dibujar
+            this.spAb = [];                                                      // contorno del abdomen
+            for (let i = 0; i < 28; i++) this.spAb.push({ x: 0, y: 0 });
+            this.spCeph = [];                                                    // cefalotórax (elipse de 32 puntos)
+            for (let i = 0; i < 32; i++) this.spCeph.push({ x: 0, y: 0 });            this.spiderHint = this.smokeText(trap.x, 470, 'la trampa…', {
                 fontFamily: serif, fontStyle: 'italic', fontSize: '26px'
             }).setAlpha(0);
             this.resetSpider();
@@ -1662,15 +1925,16 @@
         }
 
         /** IK de dos segmentos para una pata (rodilla hacia arriba, como un arácnido). */
-        legKnee(B, T, l1, l2, up = true) {
+        //   `out` (opcional) recibe el resultado, para no crear arrays al dibujar cada fotograma.
+        legKnee(B, T, l1, l2, up = true, out = [0, 0]) {
             const dx = T[0] - B[0], dy = T[1] - B[1];
             const d = clamp(Math.hypot(dx, dy), 10, l1 + l2 - 0.5);
             const a = Math.atan2(dy, dx);
             const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
             const k1 = a + Math.acos(c), k2 = a - Math.acos(c);
-            const K1 = [B[0] + Math.cos(k1) * l1, B[1] + Math.sin(k1) * l1];
-            const K2 = [B[0] + Math.cos(k2) * l1, B[1] + Math.sin(k2) * l1];
-            return (K1[1] < K2[1]) === up ? K1 : K2;
+            const k = (B[1] + Math.sin(k1) * l1 < B[1] + Math.sin(k2) * l1) === up ? k1 : k2;
+            out[0] = B[0] + Math.cos(k) * l1; out[1] = B[1] + Math.sin(k) * l1;
+            return out;
         }
 
         updateSpider(dt, pl) {
@@ -1678,7 +1942,7 @@
             const px = b.center.x, alive = this.state === 'play';
             sp.mt += dt;
             const legs = sp.legs, stab = legs[0];
-            const restTip = [sp.bx - 250 + Math.sin(this.t * 1.3) * 25, 240 + Math.sin(this.t * 2.1) * 20];
+            const restX = sp.bx - 250 + Math.sin(this.t * 1.3) * 25, restY = 240 + Math.sin(this.t * 2.1) * 20;
 
             // pata "en el aire" que se mueve inquieta
             if (sp.mode === 'hunt' || sp.mode === 'caught') {
@@ -1693,7 +1957,7 @@
                 sp.pt += dt;
                 const aimTime = px > S.barrierX - 110 ? 0.42 : 0.9;
                 if (sp.phase === 'rest') {
-                    stab.tip[0] = lerp(stab.tip[0], restTip[0], dt * 4); stab.tip[1] = lerp(stab.tip[1], restTip[1], dt * 4);
+                    stab.tip[0] = lerp(stab.tip[0], restX, dt * 4); stab.tip[1] = lerp(stab.tip[1], restY, dt * 4);
                     if (active && sp.pt > 0.55) {
                         sp.phase = 'aim'; sp.pt = 0; sp.tx = px;
                         SFX.tick(); this.time.delayedCall(90, () => SFX.tick()); this.time.delayedCall(170, () => SFX.tick());
@@ -1712,7 +1976,7 @@
                         sp.phase = 'stuck'; sp.pt = 0;
                         SFX.stab(); this.cameras.main.shake(120, 0.006);
                         this.dustFx.explode(7, sp.tx, G);
-                        const trap = this.traps.find(t => t.spider);
+                        const trap = this.spiderTrap;
                         if (!trap.shut && Math.abs(trap.x - sp.tx) < 44) {
                             // ¡la pata cae en la trampa!
                             trap.shut = true; trap.keep = true; trap.img.setTexture('trapShut');
@@ -1727,12 +1991,12 @@
                 } else if (sp.phase === 'stuck') {
                     if (sp.pt > 0.45) { sp.phase = 'pull'; sp.pt = 0; }
                 } else if (sp.phase === 'pull') {
-                    stab.tip[0] = lerp(stab.tip[0], restTip[0], dt * 6); stab.tip[1] = lerp(stab.tip[1], restTip[1], dt * 6);
+                    stab.tip[0] = lerp(stab.tip[0], restX, dt * 6); stab.tip[1] = lerp(stab.tip[1], restY, dt * 6);
                     if (sp.pt > 0.4) { sp.phase = 'rest'; sp.pt = 0; }
                 }
             } else if (sp.mode === 'caught') {
                 // forcejea con la trampa: la pata se sacude hasta arrancarse
-                const trap = this.traps.find(t => t.spider);
+                const trap = this.spiderTrap;
                 const k = sp.mt;
                 stab.tip[0] = sp.tx + Math.sin(k * 31) * 9;
                 stab.tip[1] = G + 4 - Math.abs(Math.sin(k * 8)) * 70 * Math.min(1, k * 2);
@@ -1784,10 +2048,10 @@
                 // la araña envuelve al personaje dando vueltas con dos patas
                 sp.by = G - 150 + Math.sin(sp.mt * 14) * 4;
                 sp.bx = lerp(sp.bx, px + 70, dt * 4);
-                [1, 2].forEach((i, j) => {
-                    const a = sp.mt * 13 + j * Math.PI;
-                    legs[i].tip = [px + Math.cos(a) * 20, b.bottom - 32 + Math.sin(a) * 26];
-                });
+                for (let j = 0; j < 2; j++) {
+                    const a = sp.mt * 13 + j * Math.PI, tip = legs[j + 1].tip;
+                    tip[0] = px + Math.cos(a) * 20; tip[1] = b.bottom - 32 + Math.sin(a) * 26;
+                }
                 this.cocoonWrap = Math.min(1, sp.mt / 1.7);
                 if (Math.floor(sp.mt / 0.22) !== Math.floor((sp.mt - dt) / 0.22)) SFX.web();
                 if (sp.mt > 1.9) { sp.mode = 'climb'; sp.mt = 0; }
@@ -1829,12 +2093,12 @@
                 if (low > G + 2) { const fix = low - (G + 2); pc.y1 -= fix; pc.y2 -= fix; pc.y1 = lerp(pc.y1, G - 4, 0.5); pc.rest = true; }
             });
 
-            // pista si muere varias veces
-            const trap = this.traps.find(t => t.spider);
+            // pista si muere varias veces (los fundidos van por tiempo: a 60 Hz es lo mismo que 0.04 / 0.08 por fotograma)
+            const trap = this.spiderTrap, f60 = dt * 60;
             const showHint = this.stabDeaths >= 2 && !this.spiderWounded && Math.abs(px - trap.x) < 300 && alive;
-            this.spiderHint.setAlpha(lerp(this.spiderHint.alpha, showHint ? 0.65 : 0, 0.04));
+            this.spiderHint.setAlpha(lerp(this.spiderHint.alpha, showHint ? 0.65 : 0, 1 - Math.pow(0.96, f60)));
             const showC = this.state === 'cocoon';
-            this.cocoonHint.setPosition(px, b.bottom + 45).setAlpha(lerp(this.cocoonHint.alpha, showC ? 0.75 : 0, 0.08));
+            this.cocoonHint.setPosition(px, b.bottom + 45).setAlpha(lerp(this.cocoonHint.alpha, showC ? 0.75 : 0, 1 - Math.pow(0.92, f60)));
 
             this.cocoonShake = Math.max(0, this.cocoonShake - dt * 5);
             this.drawSpider();
@@ -1849,7 +2113,7 @@
             this.jumpHeldPrev = jumpHeld;
             const dir = (right ? 1 : 0) - (left ? 1 : 0);
             const onG = this.onGround;
-            if (onG) b.setVelocityX(b.velocity.x * 0.7);
+            if (onG) b.setVelocityX(b.velocity.x * Math.pow(0.7, dt * 60));
             this.hopCd = Math.max(0, (this.hopCd || 0) - dt);
             if (dir && onG && this.hopCd <= 0) {                 // saltitos dentro del capullo
                 this.facing = dir;
@@ -1878,14 +2142,16 @@
         drawSpider() {
             const g = this.spG, sp = this.sp, C = 0x030303;
             g.clear();
-            this.legPieces.forEach(pc => this.taper(g, pc.x1, pc.y1, pc.x2, pc.y2, 7, 2, C));
-            if (sp.mode === 'gone' || sp.mode === 'away') return;
-            const cam = this.cameras.main;
+            const cam = this.cameras.main, cx0 = cam.scrollX - 100, cx1 = cam.scrollX + VIEW_W + 100;
+            for (const pc of this.legPieces)                     // trozos de pata (solo los que se ven)
+                if (Math.max(pc.x1, pc.x2) > cx0 && Math.min(pc.x1, pc.x2) < cx1) this.taper(g, pc.x1, pc.y1, pc.x2, pc.y2, 7, 2, C);
+            const mode = sp.mode;
+            if (mode === 'gone' || mode === 'away') return;
             if (sp.bx < cam.scrollX - 900 || sp.bx > cam.scrollX + VIEW_W + 900) return;
             const bx = sp.bx, by = sp.by;
 
             // hilo de seda del que cuelga
-            if (['drop', 'wrap', 'climb', 'lurk', 'feed', 'flee'].includes(sp.mode)) {
+            if (mode === 'drop' || mode === 'wrap' || mode === 'climb' || mode === 'lurk' || mode === 'feed' || mode === 'flee') {
                 g.lineStyle(1.5, 0xc8c8c8, 0.55); g.lineBetween(bx + 10, by - 40, bx + 14, by - 900);
             }
             // hilos hacia el capullo
@@ -1897,15 +2163,16 @@
             }
 
             // patas
-            sp.legs.forEach((l, i) => {
-                const B = [bx + l.base[0], by + l.base[1]];
-                const K = this.legKnee(B, l.tip, l.l1, l.l2);
+            const B = this.spBase, K = this.spKnee;
+            for (const l of sp.legs) {
+                B[0] = bx + l.base[0]; B[1] = by + l.base[1];
+                this.legKnee(B, l.tip, l.l1, l.l2, true, K);
                 this.taper(g, B[0], B[1], K[0], K[1], 11, 8, C);
-                g.fillStyle(C, 1); g.fillCircle(K[0], K[1], 4.5);
+                g.fillStyle(C, 1); this.dot(g, K[0], K[1], 4.5);
                 if (l.lost) {                                       // muñón
                     const dx = l.tip[0] - K[0], dy = l.tip[1] - K[1], d = Math.hypot(dx, dy) || 1;
                     this.taper(g, K[0], K[1], K[0] + dx / d * 40, K[1] + dy / d * 40, 8, 5, C);
-                    return;
+                    continue;
                 }
                 this.taper(g, K[0], K[1], l.tip[0], l.tip[1], 8, 1.6, C);
                 // pelillos
@@ -1913,40 +2180,61 @@
                     const t = h / 4, x = lerp(K[0], l.tip[0], t), y = lerp(K[1], l.tip[1], t);
                     g.lineStyle(1.2, C, 1); g.lineBetween(x, y, x + 6, y - 5);
                 }
-            });
+            }
 
             // cuerpo: cefalotórax + abdomen grande, todo en silueta
             const breathe = 1 + Math.sin(this.t * 3) * 0.03;
             g.fillStyle(C, 1);
-            g.fillEllipse(bx - 40, by + 18, 76, 52);
-            const ab = [];
+            const ce = this.spCeph;                              // = fillEllipse(bx - 40, by + 18, 76, 52), sin crear objetos
+            for (let i = 0; i < 32; i++) {
+                const a = i / 32 * Math.PI * 2;
+                ce[i].x = bx - 40 + 38 * Math.cos(a); ce[i].y = by + 18 + 26 * Math.sin(a);
+            }
+            g.fillPoints(ce, true);
+            const ab = this.spAb;
             for (let i = 0; i < 28; i++) {
                 const a = i / 28 * Math.PI * 2;
                 let rx = 72 * breathe, ry = 56 * breathe;
                 if (Math.cos(a) > 0.6) rx *= 1.08;               // abdomen un poco apuntado
                 const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
                 const r = -0.25;
-                ab.push({ x: bx + 55 + x * Math.cos(r) - y * Math.sin(r), y: by - 6 + x * Math.sin(r) + y * Math.cos(r) });
+                ab[i].x = bx + 55 + x * Math.cos(r) - y * Math.sin(r); ab[i].y = by - 6 + x * Math.sin(r) + y * Math.cos(r);
             }
             g.fillPoints(ab, true);
             g.lineStyle(1.3, C, 1);
-            ab.forEach((p, i) => { if (i % 2) g.lineBetween(p.x, p.y, p.x + (p.x - bx - 55) * 0.12, p.y + (p.y - by + 6) * 0.12); });
+            for (let i = 1; i < 28; i += 2) { const p = ab[i]; g.lineBetween(p.x, p.y, p.x + (p.x - bx - 55) * 0.12, p.y + (p.y - by + 6) * 0.12); }
             // quelíceros
             g.fillTriangle(bx - 74, by + 24, bx - 98, by + 46, bx - 70, by + 36);
             g.fillTriangle(bx - 64, by + 30, bx - 82, by + 54, bx - 58, by + 40);
             // un brillo húmedo en los ojos (solo un destello gris, nada luminoso)
-            g.fillStyle(0x6a6a6a, 0.7); g.fillCircle(bx - 66, by + 10, 2); g.fillCircle(bx - 59, by + 7, 1.6);
+            g.fillStyle(0x6a6a6a, 0.7); this.dot(g, bx - 66, by + 10, 2); this.dot(g, bx - 59, by + 7, 1.6);
         }
 
-        /** Segmento con grosor decreciente (patas). */
+        /** Segmento con grosor decreciente (patas). Reutiliza sus cuatro puntos. */
         taper(g, x1, y1, x2, y2, w1, w2, color) {
             const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
             const nx = -dy / d, ny = dx / d;
+            const P = this.tpPts || (this.tpPts = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]);
+            P[0].x = x1 + nx * w1 / 2; P[0].y = y1 + ny * w1 / 2;
+            P[1].x = x2 + nx * w2 / 2; P[1].y = y2 + ny * w2 / 2;
+            P[2].x = x2 - nx * w2 / 2; P[2].y = y2 - ny * w2 / 2;
+            P[3].x = x1 - nx * w1 / 2; P[3].y = y1 - ny * w1 / 2;
             g.fillStyle(color, 1);
-            g.fillPoints([
-                { x: x1 + nx * w1 / 2, y: y1 + ny * w1 / 2 }, { x: x2 + nx * w2 / 2, y: y2 + ny * w2 / 2 },
-                { x: x2 - nx * w2 / 2, y: y2 - ny * w2 / 2 }, { x: x1 - nx * w1 / 2, y: y1 - ny * w1 / 2 }
-            ], true);
+            g.fillPoints(P, true);
+        }
+
+        /**
+         * Círculo relleno como polígono. Phaser dibuja cada arco con 100 puntos (y crea un objeto
+         * por punto en cada fotograma); para círculos de 1 a 10 px bastan 8–32 lados: el borde se
+         * aparta menos de 0.1 px del círculo, así que se ve igual y cuesta mucho menos.
+         */
+        dot(g, x, y, r) {
+            const n = clamp(Math.ceil(r * 2.6) + 6, 8, 32);
+            const tabs = Umbral.dotTabs || (Umbral.dotTabs = []);
+            const u = tabs[n] || (tabs[n] = Array.from({ length: n }, (_, i) => [Math.cos(i / n * Math.PI * 2), Math.sin(i / n * Math.PI * 2)]));
+            const P = this.dotPts || (this.dotPts = Array.from({ length: 32 }, () => ({ x: 0, y: 0 })));
+            for (let i = 0; i < n; i++) { P[i].x = x + u[i][0] * r; P[i].y = y + u[i][1] * r; }
+            return g.fillPoints(P, true, false, n);
         }
 
         /** Capullo de seda sobre el personaje. */
@@ -1955,10 +2243,10 @@
             const b = this.player.body;
             const sx = Math.sin(this.t * 55) * 2.5 * this.cocoonShake;
             const cx = b.center.x + sx, bottom = b.bottom + 2, h = 52 * w;
-            const pts = [];
+            const pts = this.cocPts || (this.cocPts = Array.from({ length: 25 }, () => ({ x: 0, y: 0 })));
             for (let i = 0; i <= 24; i++) {
                 const a = i / 24 * Math.PI * 2;
-                pts.push({ x: cx + Math.cos(a) * 14.5, y: bottom - h / 2 + Math.sin(a) * h / 2 });
+                pts[i].x = cx + Math.cos(a) * 14.5; pts[i].y = bottom - h / 2 + Math.sin(a) * h / 2;
             }
             g.fillStyle(0xb9b9b9, 0.97); g.fillPoints(pts, true);
             g.lineStyle(1.2, 0x6c6c6c, 0.9);
@@ -2108,7 +2396,8 @@
                     txt(cy + 5, 'un juego de Isaac Proaño', 28, 'italic', 2),
                     txt(cy + 45, 'hecho con Phaser 4  ·  2026', 20, 'normal', 4),
                     txt(cy + 110, 'música: «Redecorate» (Stems Shutter) — Twenty One Pilots', 18, 'italic', 1),
-                    txt(cy + 136, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1)
+                    txt(cy + 136, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1),
+                    txt(cy + 196, `recuerdos que volviste a vivir: ${this.memories.filter(m => m.read).length} de ${this.memories.length}`, 16, 'italic', 2, 0.6)
                 ] },
                 { hold: 7000, items: [smoke(cy, 'para mi abuelo', 92)] },
                 { hold: 8500, stagger: 2600, items: [
@@ -2228,7 +2517,7 @@
 
             // despertar: el blanco se disuelve en la mañana
             this.tweens.add({ targets: this.whiteout, alpha: 0, duration: 3200, ease: 'Sine.easeOut' });
-            this.time.delayedCall(1800, () => this.epiSay('Ya es de día…'));
+            this.time.delayedCall(1800, () => this.epiSay(EPILOGUE.wake));
             this.time.delayedCall(4200, () => this.tweens.add({
                 targets: this, wake: 1, duration: 1700, ease: 'Sine.easeInOut',
                 onComplete: () => { this.state = 'epilogue'; this.touchUI.forEach(o => o.setVisible(true)); }
@@ -2257,7 +2546,7 @@
         /** La mamá llama desde el otro lado de la puerta. */
         momCall() {
             if (!this.epi || this.epi.door) return;
-            const lines = ['—¡Chiqui, a comer!', '—¿Chiqui? Te estamos esperando.'];
+            const lines = EPILOGUE.calls;
             const t = this.epiVoice;
             SFX.knock();
             this.tweens.add({ targets: this.epiUnderDoor, alpha: 0.45, duration: 600, yoyo: true, hold: 1800 });
@@ -2304,17 +2593,17 @@
                 this.tweens.add({ targets: this.epiBeam, alpha: 0.42, duration: 2200 });
                 this.tweens.add({ targets: this.epiSun, alpha: 0.45, duration: 2200 });
                 SFX.web();
-                this.epiSay('Al final, un poco de luz\ntambién cambia una habitación.');
+                this.epiSay(EPILOGUE.curtain);
             } else if (near.key === 'stick') {
                 ep.stick = true;
                 this.epiCane.setVisible(false);
                 this.hasStick = true;
                 this.cameras.main.flash(400, 60, 60, 60);
                 SFX.checkpoint();
-                this.epiSay('Sigue aquí…\ny todavía brilla.');
+                this.epiSay(EPILOGUE.stick);
             } else if (near.key === 'door') {
                 if (!ep.stick) {
-                    this.epiSay('Me falta algo…', 1800);
+                    this.epiSay(EPILOGUE.missing, 1800);
                     return;
                 }
                 ep.door = true;
@@ -2335,11 +2624,11 @@
             this.time.delayedCall(1400, () => {
                 const v = this.epiVoice;
                 this.tweens.killTweensOf(v);
-                v.setText('—¡Ya voy!').setPosition(this.player.body.center.x, 560 - ART.ROOM.floor - 120).setAlpha(0);
+                v.setText(EPILOGUE.answer).setPosition(this.player.body.center.x, 560 - ART.ROOM.floor - 120).setAlpha(0);
                 this.tweens.add({ targets: v, alpha: 0.95, duration: 500 });
                 this.tweens.add({ targets: v, alpha: 0, duration: 800, delay: 2000 });
             });
-            this.time.delayedCall(3200, () => this.epiSay('Todavía hay gente\nque me está esperando.', 3000));
+            this.time.delayedCall(3200, () => this.epiSay(EPILOGUE.leave, 3600));
             this.time.delayedCall(4600, () => { this.endWalk = 1; });
             this.time.delayedCall(6400, () => this.tweens.add({
                 targets: this.whiteout, alpha: 1, duration: 2600, ease: 'Sine.easeIn',
@@ -2447,8 +2736,11 @@
 
             if (this.roomActive) this.updateRoom(dt);
             this.updateEpilogue(dt);
+            // f60: cuántos fotogramas "de 60 Hz" caben en este; los factores por fotograma se elevan a f60
+            // para que todo frene y se funda igual a 30, 60 o 144 Hz (a 60 Hz no cambia nada)
+            const f60 = dt * 60;
             if (this.state !== 'dead') this.updatePlayer(dt);
-            else this.player.body.setVelocityX(this.player.body.velocity.x * 0.92);
+            else this.player.body.setVelocityX(this.player.body.velocity.x * Math.pow(0.92, f60));
             this.updateHazards(dt);
             this.updateStory(dt);
             this.updateNight(dt);
@@ -2456,48 +2748,82 @@
             this.updateEnding(dt);
             this.drawPlayer(dt);
 
+            /* ---- cámara ----
+             *  - Suavizado: Phaser aplica el lerp una vez por fotograma, así que a 144 Hz la cámara iba
+             *    2.4 veces más "pegada" que a 60 y a 30 Hz se quedaba atrás. Se corrige el factor con f60
+             *    (a 60 Hz queda el 0.075 de siempre).
+             *  - Adelanto: con la zona muerta, al correr el niño iba pegado al borde de delante y se veía
+             *    poco de lo que viene. Un pequeño adelanto (hasta 44 px, muy lento) lo deja casi centrado.
+             *  Si otro código cambia el encuadre (título, reaparecer, epílogo) se toma su valor como base. */
+            const fo = cam.followOffset, pb = this.player.body;
+            if (fo.x !== this.camLookSet) this.camLook = 0;
+            const baseX = fo.x + this.camLook;
+            const runK = this.state === 'play' ? clamp((Math.abs(pb.velocity.x) - 60) / (P.speed - 60), 0, 1) : 0;
+            this.camLook += (this.facing * 44 * runK - this.camLook) * (1 - Math.exp(-dt * 1.6));
+            fo.x = baseX - this.camLook; this.camLookSet = fo.x;
+            if (cam.lerp.x !== this.camLerpSet || cam.lerp.y !== this.camLerpSetY) { this.camLerpBX = cam.lerp.x; this.camLerpBY = cam.lerp.y; }
+            cam.lerp.set(1 - Math.pow(1 - this.camLerpBX, f60), 1 - Math.pow(1 - this.camLerpBY, f60));
+            this.camLerpSet = cam.lerp.x; this.camLerpSetY = cam.lerp.y;
+
             /* ---- parallax y atmósfera ---- */
-            const sx = cam.scrollX, sy = cam.scrollY;
-            this.layers.forEach(l => {
-                l.tilePositionX = sx * l.f + this.t * l.drift;
+            const sx = cam.scrollX, sy = cam.scrollY, t = this.t;
+            for (const l of this.layers) {
+                l.tilePositionX = sx * l.f + t * l.drift;
                 l.y = -(sy - 50) * l.f * 0.6;
-            });
+            }
             this.sun.x = VIEW_W * 0.62 - sx * 0.02;
             this.fg.tilePositionX = sx * 1.35;
             this.fg.y = VIEW_H - 400 - (sy - 50) * 1.3 + 60;
-            this.fogFront.tilePositionX = sx * 1.15 + this.t * 20;
-            this.rays.forEach(r => r.setAlpha(r.baseA * (0.75 + 0.25 * Math.sin(this.t * 0.6 + r.seed))));
-            this.motes.forEach(m => {
-                const x = ((m.ox - sx * m.sf + Math.sin(this.t * 0.3 + m.seed) * 30) % (VIEW_W + 200) + VIEW_W + 200) % (VIEW_W + 200) - 100;
-                const y = ((m.oy - sy * m.sf - this.t * 6 + Math.sin(this.t * 0.5 + m.seed) * 20) % VIEW_H + VIEW_H) % VIEW_H;
-                m.setPosition(x, y).setAlpha(m.baseA * (0.6 + 0.4 * Math.sin(this.t * 1.3 + m.seed)));
-            });
+            this.fogFront.tilePositionX = sx * 1.15 + t * 20;
+            for (const r of this.rays) r.setAlpha(r.baseA * (0.75 + 0.25 * Math.sin(t * 0.6 + r.seed)));
+            for (const m of this.motes) {
+                const x = ((m.ox - sx * m.sf + Math.sin(t * 0.3 + m.seed) * 30) % (VIEW_W + 200) + VIEW_W + 200) % (VIEW_W + 200) - 100;
+                const y = ((m.oy - sy * m.sf - t * 6 + Math.sin(t * 0.5 + m.seed) * 20) % VIEW_H + VIEW_H) % VIEW_H;
+                m.setPosition(x, y).setAlpha(m.baseA * (0.6 + 0.4 * Math.sin(t * 1.3 + m.seed)));
+            }
 
-            const px = this.player.body.center.x;
+            const px = pb.center.x;
 
             this.updateMusic(dt);
 
-            // textos de ayuda: aparecen al acercarse
-            this.hints.forEach((h, i) => {
+            // textos de ayuda: aparecen al acercarse (0.05 por fotograma a 60 Hz)
+            const hintK = 1 - Math.pow(0.95, f60);
+            for (const h of this.hints) {
                 const d = Math.abs(h.x - px);
                 const target = this.state === 'play' ? clamp(1 - (d - 120) / 260, 0, 0.7) : 0;
-                h.setAlpha(lerp(h.alpha, target, 0.05));
-            });
+                h.setAlpha(lerp(h.alpha, target, hintK));
+            }
 
-            // textos de humo
-            this.smokes = this.smokes.filter(o => !o.dead);
-            this.smokes.forEach(o => o.draw(this.t));
+            // textos de humo: se quitan los destruidos sin crear un array nuevo cada fotograma
+            const sm = this.smokes;
+            let live = 0;
+            for (let i = 0; i < sm.length; i++) if (!sm[i].dead) sm[live++] = sm[i];
+            sm.length = live;
+            for (let i = 0; i < live; i++) sm[i].draw(t);
 
-            // grano + parpadeo de proyector antiguo
+            // grano + parpadeo de proyector antiguo (mismo ritmo de parpadeos por segundo a cualquier frecuencia)
             this.grain.tilePositionX = Math.random() * 256;
             this.grain.tilePositionY = Math.random() * 256;
-            this.flicker.setAlpha(Math.random() < 0.06 ? Math.random() * 0.05 : this.flicker.alpha * 0.8);
+            this.flicker.setAlpha(Math.random() < 0.06 * f60 ? Math.random() * 0.05 : this.flicker.alpha * Math.pow(0.8, f60));
             if (this.grade) {
                 const cm = this.grade.colorMatrix;
-                cm.reset();
-                cm.grayscale(1);
-                cm.contrast(0.1, true);
-                cm.brightness(0.97 + Math.sin(this.t * 23) * 0.006 + (Math.random() - 0.5) * 0.012, true);
+                const v = 0.97 + Math.sin(t * 23) * 0.006 + (Math.random() - 0.5) * 0.012;
+                // La base (gris + contraste) se calcula una sola vez. El brillo solo escala las tres primeras
+                // columnas de la matriz, así que basta con copiar la base escalada: da exactamente los mismos
+                // números que reset() + grayscale() + contrast() + brightness(), sin crear arrays.
+                if (this.gradeBase === undefined) {
+                    cm.reset(); cm.grayscale(1); cm.contrast(0.1, true);
+                    this.gradeBase = cm._matrix instanceof Float32Array && cm._matrix.length === 20 ? Float32Array.from(cm._matrix) : null;
+                    this.gradeM = new Float32Array(20);
+                }
+                const B = this.gradeBase;
+                if (B) {
+                    const M = this.gradeM;
+                    for (let i = 0; i < 20; i++) M[i] = i % 5 < 3 ? B[i] * v : B[i];
+                    cm.set(M);
+                } else {                                            // por si cambia la API interna de Phaser
+                    cm.reset(); cm.grayscale(1); cm.contrast(0.1, true); cm.brightness(v, true);
+                }
             }
         }
     }

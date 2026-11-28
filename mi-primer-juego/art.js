@@ -428,9 +428,13 @@
                 rEdge.forEach(p => g.lineTo(p[0], p[1]));
                 g.lineTo(rEdge[rEdge.length - 1][0], H + 20);
                 g.closePath(); g.fill();
-                blades.forEach(([x, y, h, l]) => {
+                // hierba: solo las briznas que caen en este trozo (cada una ocupa ±6 px); antes se
+                // dibujaban todas las del suelo en cada trozo que tocaba, y el lienzo las recortaba
+                const bx0 = cx - 8, bx1 = cx + chunkW + 8;
+                for (const [x, y, h, l] of blades) {
+                    if (x < bx0 || x > bx1) continue;
                     g.beginPath(); g.moveTo(x - 1.4, y + 2); g.lineTo(x + l, y - h); g.lineTo(x + 1.4, y + 2); g.fill();
-                });
+                }
             });
             chunks.push({ x: cx, canvas: c });
         }
