@@ -103,8 +103,11 @@ Inspirado en el tema de *City Walls* (Twenty One Pilots): unas murallas que uno 
   - **La ventana**: se abren las cortinas y entra el sol. *Al final, un poco de luz también cambia una habitación.* (redecorar)
   - **El palo**, de nuevo en la esquina y brillando: *Sigue aquí… y todavía brilla.*
   - **La puerta**: sin el palo, *Me falta algo…* Con él, la puerta se abre y en la luz del pasillo está **ella**, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando.* Sale con su palo y todo se funde a blanco.
-- Créditos: … *para mi abuelo* · *si alguna vez te sientes así, habla con alguien* · **Stay Alive**.
-- Pendiente: añadir un teléfono de ayuda local verificado bajo la línea de ayuda.
+- Créditos en cuatro pantallas (`showCredits` en `game.js`; una tecla adelanta cada una):
+  1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música.
+  2. **para mi abuelo**, sola y grande, como humo que se condensa.
+  3. *si alguna vez te sientes así, habla con alguien* · en Ecuador: línea 171, opción 6 (Ministerio de Salud Pública) · emergencias: 911.
+  4. **Stay Alive** · `|-/` · y la invitación a volver a empezar.
 
 ## 3. Recuerdos del abuelo
 Zarzas con moras y momentos del camino que evocan la historia real en frases cortas, sin contarla de forma literal (ver la tabla del Acto I). Los textos están en `LEVEL.memories` y se pueden reescribir libremente. Idea pendiente: contar en los créditos cuántos recuerdos encontraste.

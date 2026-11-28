@@ -1,7 +1,8 @@
 /* =========================================================================
  *  UMBRAL — audio.js
- *  Todo el sonido se sintetiza en tiempo real con Web Audio API.
- *  No hay archivos de audio: viento, pasos, trampas, agua, roca, música.
+ *  Los efectos se sintetizan en tiempo real con Web Audio API (viento,
+ *  pasos, trampas, agua, roca). La única pista grabada es el soundtrack
+ *  (musica/umbral.mp3), que pasa por un filtro para sonar cerca o lejos.
  * ========================================================================= */
 (function () {
     'use strict';
@@ -388,7 +389,7 @@
             const m = this.music; if (!m || m.el.paused) return;
             this._musicRamp(0, fade);
             clearTimeout(m.stopT);
-            m.stopT = setTimeout(() => m.el.pause(), fade * 1000 + 100);
+            m.stopT = setTimeout(() => { m.el.pause(); m.sleeping = false; }, fade * 1000 + 100);
         },
         musicPlaying() { return !!(this.music && !this.music.el.paused && !this.music.failed); },
 
@@ -408,6 +409,18 @@
             if (this.ambGain) this.ambGain.gain.setTargetAtTime(0.32, this.ctx.currentTime, 1);
         },
 
+        /** Pestaña oculta (o el jugador cambió de ventana en itch.io): Phaser congela el juego,
+         *  así que también callamos el viento y el soundtrack, y los retomamos al volver. */
+        sleep() {
+            if (this.ctx && this.ctx.state === 'running') this.ctx.suspend();
+            const m = this.music;
+            if (m && !m.el.paused) { m.sleeping = true; m.el.pause(); }
+        },
+        wake() {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            const m = this.music;
+            if (m && m.sleeping) { m.sleeping = false; m.el.play().catch(() => {}); }
+        },
         toggleMute() {
             this.muted = !this.muted;
             if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime, 0.1);
@@ -417,4 +430,5 @@
     };
 
     window.SFX = SFX;
+    document.addEventListener('visibilitychange', () => document.hidden ? SFX.sleep() : SFX.wake());
 })();

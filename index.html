@@ -1,12 +1,699 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <title>UMBRAL — Isaac Proaño</title>
-    <meta http-equiv="refresh" content="0; url=mi-primer-juego/">
-    <style>body{background:#000;color:#888;font-family:Georgia,serif;display:flex;height:100vh;margin:0;align-items:center;justify-content:center}a{color:#ccc}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>UMBRAL — un plataformero sobre perderse y volver</title>
+<meta name="description" content="Un niño se hunde en el bosque de su propia mente. Con la rama que su abuelo recogía del camino como única luz, debe encontrar el camino de vuelta. Juego gratis en el navegador, hecho con Phaser 4.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="UMBRAL">
+<meta property="og:description" content="Un plataformero en blanco y negro sobre perderse en los propios pensamientos y volver. Gratis en el navegador.">
+<meta property="og:locale" content="es_EC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+ *  UMBRAL · landing page
+ *  Misma estética que el juego: blanco y negro, niebla, grano de película,
+ *  Cormorant Garamond y textos que se condensan como humo. El bosque del
+ *  fondo lo dibuja el mismo art.js del juego.
+ * ===================================================================== */
+:root {
+  --ink: #ecebe6;
+  --soft: #c9c8c2;
+  --muted: #9d9c96;
+  --dim: #6c6b66;
+  --line: rgba(255, 255, 255, .16);
+  --line-strong: rgba(255, 255, 255, .34);
+  --panel: rgba(4, 4, 4, .55);
+  --paper: #efeee9;
+  --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --halo: 0 0 2px #000, 0 0 3px #000, 0 0 12px rgba(0, 0, 0, .95), 0 0 30px rgba(0, 0, 0, .8);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
+body {
+  margin: 0; background: #000; color: var(--ink);
+  font-family: var(--serif); font-size: 21px; line-height: 1.6; font-weight: 400;
+  overflow-x: hidden; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+::selection { background: #e8e8e3; color: #050505; }
+
+/* ---------- capas fijas: bosque, grano, parpadeo, velo de salida ---------- */
+#escena { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; display: block; background: #4e4e4c; }
+.grano {
+  position: fixed; inset: -50%; z-index: 40; pointer-events: none; opacity: .075;
+  animation: grano 0.6s steps(1) infinite;
+}
+@keyframes grano {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-7%, 4%); } 40% { transform: translate(5%, -9%); }
+  60% { transform: translate(-3%, 8%); } 80% { transform: translate(9%, 2%); }
+}
+.parpadeo { position: fixed; inset: 0; z-index: 41; pointer-events: none; background: #000; opacity: 0; }
+#velo { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+body.saliendo #velo { opacity: 1; }
+
+/* ---------- navegación ---------- */
+.nav {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 22px clamp(16px, 4vw, 48px); font-size: 17px; letter-spacing: .18em; text-transform: lowercase;
+}
+.nav .marca { font-weight: 300; letter-spacing: .5em; text-decoration: none; text-shadow: var(--halo); }
+.nav ul { list-style: none; display: flex; gap: clamp(14px, 2.4vw, 30px); margin: 0; padding: 0; }
+.nav ul a { text-decoration: none; color: var(--soft); font-style: italic; text-shadow: var(--halo); transition: color .3s; }
+.nav ul a:hover, .nav ul a:focus-visible { color: #fff; }
+
+/* ---------- portada ---------- */
+.portada {
+  position: relative; min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 84px 16px 120px; isolation: isolate; overflow: hidden;
+}
+.portada::before {                     /* la sombra suave detrás de los textos, como en el juego */
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 50%; top: 50%; width: min(1240px, 135vw); height: min(780px, 105vh); transform: translate(-50%, -52%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .62), rgba(0, 0, 0, .42) 45%, rgba(0, 0, 0, 0) 100%);
+}
+.titulo {
+  margin: 0; font-weight: 300; color: #dcdcd7;
+  font-size: clamp(56px, 11vw, 146px); line-height: 1; letter-spacing: .34em; margin-right: -.34em;
+  text-shadow: 0 0 40px rgba(0, 0, 0, .55), 0 2px 20px rgba(0, 0, 0, .45);
+}
+.subtitulo {
+  margin: 12px 0 0; font-style: italic; font-size: clamp(17px, 2vw, 22px); color: #e2e2dd;
+  letter-spacing: .08em; text-shadow: var(--halo);
+}
+.logline {
+  margin: clamp(20px, 4vh, 38px) auto 0; max-width: 800px;
+  font-style: italic; font-weight: 500; font-size: clamp(20px, 2.5vw, 29px); line-height: 1.45;
+  color: #f4f4f1; text-shadow: var(--halo);
+}
+
+/* ---------- el botón JUGAR: la luz del palo ---------- */
+.jugar {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center;
+  margin-top: clamp(26px, 5vh, 46px); padding: 18px clamp(40px, 7vw, 86px) 16px;
+  text-decoration: none; color: #f2f2ee; isolation: isolate;
+  border: 1px solid var(--line-strong); background: rgba(0, 0, 0, .42);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  transition: color .5s ease, background .6s ease, box-shadow .8s ease, border-color .6s;
+}
+.jugar::before {                       /* el resplandor que respira, como el palo en la niebla */
+  content: ""; position: absolute; inset: -60% -35%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .38), rgba(255, 255, 255, .1) 55%, transparent 75%);
+  animation: respira 3.4s ease-in-out infinite, falla 9s steps(1) infinite;
+}
+@keyframes respira { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: .95; transform: scale(1.04); } }
+@keyframes falla { 0%, 61%, 64%, 100% { filter: none; } 62% { filter: brightness(.35); } 63% { filter: brightness(1.2); } }
+.jugar .palabra {
+  font-weight: 300; font-size: clamp(44px, 7vw, 82px); line-height: 1;
+  letter-spacing: .5em; margin-right: -.5em;
+}
+.jugar .debajo { margin-top: 10px; font-style: italic; font-size: 17px; letter-spacing: .22em; color: var(--soft); transition: color .5s; }
+.jugar:hover, .jugar:focus-visible {
+  color: #050505; background: #f3f3ef; border-color: #fff; outline: none;
+  box-shadow: 0 0 60px 18px rgba(255, 255, 255, .45), 0 0 160px 60px rgba(255, 255, 255, .18);
+}
+.jugar:hover .debajo, .jugar:focus-visible .debajo { color: #2a2a2a; }
+.datos { margin-top: 18px; font-size: 16px; letter-spacing: .12em; color: #deded9; text-shadow: var(--halo); }
+.datos span + span::before { content: "·"; margin: 0 .7em; color: var(--dim); }
+.bajar {
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-style: italic; font-size: 16px; letter-spacing: .3em; color: var(--soft); text-decoration: none; text-shadow: var(--halo);
+}
+.bajar::after { content: ""; width: 1px; height: 46px; background: linear-gradient(#ddd, transparent); animation: gota 2.4s ease-in-out infinite; transform-origin: top; }
+@keyframes gota { 0% { transform: scaleY(0); opacity: 0; } 40% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* ---------- capítulos ---------- */
+.capitulo { position: relative; max-width: 1040px; margin: 0 auto; padding: clamp(90px, 16vh, 170px) clamp(16px, 4vw, 40px); }
+.numeral { display: block; font-size: 15px; letter-spacing: .6em; color: var(--soft); margin-bottom: 14px; text-shadow: var(--halo); }
+h2 {
+  margin: 0 0 30px; font-weight: 300; font-style: italic;
+  font-size: clamp(40px, 6vw, 70px); line-height: 1.05; letter-spacing: .01em; color: #e4e4df; text-shadow: var(--halo);
+}
+h3 { margin: 0 0 10px; font-weight: 500; font-style: italic; font-size: 27px; line-height: 1.2; color: #f0f0ec; }
+p { margin: 0 0 1em; color: var(--soft); }
+.lead { font-size: clamp(21px, 2.2vw, 25px); color: var(--ink); }
+strong { font-weight: 500; color: var(--ink); }
+em { color: var(--ink); }
+.panel {
+  border: 1px solid var(--line); background: var(--panel);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  padding: clamp(22px, 3vw, 36px);
+}
+.cita {
+  margin: 0 0 56px; padding: 34px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font-style: italic; font-weight: 500; font-size: clamp(24px, 3.2vw, 36px); line-height: 1.4; color: #f4f4f1; text-shadow: var(--halo);
+}
+.cita small { display: block; margin-top: 16px; font-size: 16px; font-weight: 400; letter-spacing: .3em; font-style: normal; color: var(--muted); }
+
+/* resonancia ludonarrativa */
+.nucleo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(22px, 4vw, 48px); align-items: center; margin: 44px 0 54px; }
+.nucleo canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+.nucleo .etiqueta { font-size: 14px; letter-spacing: .4em; color: var(--muted); text-transform: uppercase; }
+.filas { border-top: 1px solid var(--line); }
+.fila { display: grid; grid-template-columns: 1fr 1.6fr 1.3fr; gap: 26px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.fila h4 { margin: 0; font-weight: 500; font-style: italic; font-size: 23px; color: var(--ink); }
+.fila p { margin: 0; font-size: 19px; }
+.fila .aprende { color: var(--ink); }
+.fila .aprende::before { content: "→ "; color: var(--muted); }
+.cabecera-filas { display: grid; grid-template-columns: 1fr 1.6fr 1.3fr; gap: 26px; padding-bottom: 10px; font-size: 13px; letter-spacing: .35em; color: var(--muted); text-transform: uppercase; }
+
+/* el bosque: dioramas */
+.dioramas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 40px; }
+.diorama { margin: 0; border: 1px solid var(--line); background: var(--panel); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: border-color .4s, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.diorama:hover { border-color: var(--line-strong); transform: translateY(-4px); }
+.diorama canvas { display: block; width: 100%; height: auto; }
+.diorama figcaption { padding: 18px 20px 20px; }
+.diorama p { margin: 0; font-size: 18.5px; }
+.tecnica { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 40px; margin: 26px 0 0; padding: 0; list-style: none; }
+.tecnica li { padding-left: 22px; position: relative; color: var(--soft); font-size: 19px; }
+.tecnica li::before { content: ""; position: absolute; left: 0; top: .72em; width: 9px; height: 1px; background: var(--muted); }
+.tecnica b { font-weight: 500; color: var(--ink); }
+.controles { width: 100%; border-collapse: collapse; margin-top: 26px; font-size: 19px; }
+.controles th { text-align: left; font-weight: 400; font-size: 13px; letter-spacing: .35em; text-transform: uppercase; color: var(--muted); padding: 0 12px 10px 0; }
+.controles td { padding: 12px 12px 12px 0; border-top: 1px solid var(--line); color: var(--soft); vertical-align: top; }
+.controles td:first-child { color: var(--ink); font-style: italic; }
+kbd {
+  display: inline-block; min-width: 1.9em; padding: 1px 8px; margin: 0 2px 3px 0; text-align: center;
+  font-family: var(--serif); font-size: 17px; color: var(--ink); border: 1px solid var(--line-strong); border-bottom-width: 2px; background: rgba(255, 255, 255, .04);
+}
+
+/* reglas del mundo real */
+.clasificacion { display: grid; grid-template-columns: auto 1fr; gap: clamp(22px, 4vw, 44px); align-items: start; }
+.sello {
+  width: 170px; background: var(--paper); color: #050505; text-align: center; padding: 14px 12px 16px;
+  box-shadow: 0 0 50px rgba(255, 255, 255, .12);
+}
+.sello .arriba { font-size: 11px; letter-spacing: .32em; border-bottom: 1px solid #050505; padding-bottom: 8px; }
+.sello .letra { font-weight: 300; font-size: 118px; line-height: .9; margin: 10px 0 0; }
+.sello .edad { font-size: 22px; letter-spacing: .3em; margin-right: -.3em; }
+.sello .abajo { margin-top: 10px; padding-top: 8px; border-top: 1px solid #050505; font-style: italic; font-size: 15px; }
+.clasificacion h3 { font-size: clamp(26px, 3vw, 34px); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; padding: 0; list-style: none; }
+.chips li { border: 1px solid var(--line-strong); padding: 3px 12px; font-size: 16px; color: var(--soft); }
+.nota { font-size: 16px; color: var(--muted); font-style: italic; }
+.cuidado { margin-top: 26px; border-color: rgba(255, 255, 255, .42); background: rgba(10, 10, 10, .7); }
+.cuidado .linea { font-size: clamp(22px, 2.4vw, 26px); color: var(--ink); margin: 0; }
+.cuidado .linea b { font-weight: 500; letter-spacing: .04em; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.tres .panel p { font-size: 18px; margin: 0; }
+
+/* muro de honor */
+.muro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 40px; }
+.placa { border: 1px solid var(--line); background: var(--panel); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); padding: 24px 22px 22px; display: flex; flex-direction: column; }
+.placa .rol { font-size: 13px; letter-spacing: .35em; text-transform: uppercase; color: var(--muted); }
+.placa .nombre { margin: 8px 0 4px; font-style: italic; font-weight: 500; font-size: 27px; line-height: 1.15; color: var(--ink); }
+.placa .nombre a { text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.placa .nombre a:hover { border-color: #fff; }
+.placa p { margin: 4px 0 16px; font-size: 18px; }
+.licencia { margin-top: auto; align-self: flex-start; font-size: 14px; letter-spacing: .14em; padding: 3px 10px; border: 1px solid var(--line-strong); color: var(--ink); }
+.licencia.cerrada { border-style: dashed; color: var(--muted); }
+.dedicatoria {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 26px;
+  padding: 40px 20px; border: 1px solid var(--line); background: rgba(0, 0, 0, .6);
+}
+.dedicatoria canvas { width: 34px; height: auto; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .55)); }
+.dedicatoria p { margin: 0; font-style: italic; font-size: clamp(34px, 4.6vw, 52px); color: #f2f2ee; line-height: 1.1; }
+
+/* hogar indie y la fábrica automática */
+.hogar { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; margin-top: 40px; }
+.boton {
+  display: inline-block; margin-top: 8px; padding: 10px 22px; text-decoration: none;
+  border: 1px solid var(--line-strong); letter-spacing: .2em; font-size: 17px; color: var(--ink);
+  transition: background .4s, color .4s;
+}
+.boton:hover, .boton:focus-visible { background: var(--paper); color: #050505; outline: none; }
+.boton[aria-disabled="true"] { opacity: .55; pointer-events: none; border-style: dashed; }
+.tuberia { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: paso; }
+.tuberia li { position: relative; padding: 0 0 20px 46px; counter-increment: paso; }
+.tuberia li::before {
+  content: counter(paso); position: absolute; left: 0; top: 2px; width: 28px; height: 28px; border: 1px solid var(--line-strong);
+  display: grid; place-items: center; font-size: 15px; color: var(--ink); background: #050505;
+}
+.tuberia li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 32px; bottom: 2px; width: 1px; background: var(--line-strong); }
+.tuberia b { font-weight: 500; color: var(--ink); }
+.tuberia p { margin: 0; font-size: 18px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .8em; color: var(--ink); background: rgba(255, 255, 255, .07); padding: 1px 6px; }
+
+/* ---------- el final: la luz ---------- */
+.luz {
+  position: relative; text-align: center; color: #0c0c0c;
+  padding: clamp(140px, 26vh, 240px) 16px 60px;
+  background: linear-gradient(to bottom, rgba(239, 238, 233, 0) 0%, rgba(239, 238, 233, .85) 22%, var(--paper) 40%);
+}
+.luz .epitafio { font-style: italic; font-weight: 500; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.35; color: #111; margin: 0 auto; max-width: 760px; }
+.luz .jugar { color: #0c0c0c; background: rgba(255, 255, 255, .35); border-color: rgba(0, 0, 0, .45); }
+.luz .jugar::before { background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, .3) 60%, transparent 78%); }
+.luz .jugar .debajo { color: #3a3a3a; }
+.luz .jugar:hover, .luz .jugar:focus-visible { background: #050505; color: #f2f2ee; border-color: #050505; box-shadow: 0 0 60px 10px rgba(0, 0, 0, .25); }
+.luz .jugar:hover .debajo, .luz .jugar:focus-visible .debajo { color: #bbb; }
+.stay { margin: clamp(70px, 12vh, 120px) 0 6px; font-weight: 300; font-size: clamp(38px, 6vw, 64px); letter-spacing: .3em; margin-right: -.3em; color: #0c0c0c; }
+.simbolo { font-weight: 300; font-size: 30px; letter-spacing: .08em; color: #333; margin: 0; }
+.pie { margin-top: 70px; font-size: 15px; letter-spacing: .12em; color: #4a4a4a; }
+.pie a { color: #222; }
+
+/* ---------- humo que se condensa (solo con JS; sin JS todo se ve) ---------- */
+.js .humo { opacity: 0; filter: blur(9px); transform: translateY(14px); transition: opacity 1.5s ease, filter 1.7s ease, transform 1.7s cubic-bezier(.2, .7, .2, 1); }
+.js .humo.ancho { letter-spacing: .3em; transition-property: opacity, filter, transform, letter-spacing; }
+.js .humo.visto { opacity: 1; filter: none; transform: none; }
+.js .humo.ancho.visto { letter-spacing: .01em; }
+.js .humo.d1 { transition-delay: .25s; } .js .humo.d2 { transition-delay: .5s; } .js .humo.d3 { transition-delay: .75s; }
+.js .titulo.humo.visto { letter-spacing: .34em; }
+.js .titulo.humo { letter-spacing: .6em; transition-duration: 2.4s, 2.6s, 2.6s, 2.6s; }
+
+/* ---------- accesibilidad y pantallas pequeñas ---------- */
+.saltar { position: absolute; left: -9999px; top: 8px; z-index: 70; background: #fff; color: #000; padding: 8px 14px; }
+.saltar:focus { left: 8px; }
+a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
+@media (max-width: 860px) {
+  body { font-size: 19px; }
+  .nav ul li:not(.siempre) { display: none; }
+  .nucleo, .hogar, .clasificacion { grid-template-columns: 1fr; }
+  .dioramas, .muro, .tres { grid-template-columns: 1fr 1fr; }
+  .fila, .cabecera-filas { grid-template-columns: 1fr; gap: 6px; }
+  .cabecera-filas { display: none; }
+  .tecnica { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .dioramas, .muro, .tres { grid-template-columns: 1fr; }
+  .controles th:nth-child(3), .controles td:nth-child(3) { display: none; }
+  .datos span { display: block; } .datos span + span::before { content: none; }
+  .titulo { letter-spacing: .22em; margin-right: -.22em; }
+  .js .titulo.humo.visto { letter-spacing: .22em; }
+  .jugar .palabra { letter-spacing: .36em; margin-right: -.36em; }
+  .dedicatoria { flex-direction: column; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .grano, .jugar::before, .bajar::after { animation: none; }
+  .js .humo { transition: none; opacity: 1; filter: none; transform: none; }
+}
+</style>
 </head>
 <body>
-    <a href="mi-primer-juego/">Entrar a UMBRAL</a>
+<script>document.documentElement.classList.add('js');</script>
+<a class="saltar" href="#alma">Saltar al contenido</a>
+<canvas id="escena" aria-hidden="true"></canvas>
+<div class="grano" aria-hidden="true"></div>
+<div class="parpadeo" aria-hidden="true"></div>
+<div id="velo" aria-hidden="true"></div>
+
+<header class="portada">
+  <nav class="nav" aria-label="Secciones">
+    <a class="marca" href="#">UMBRAL</a>
+    <ul>
+      <li><a href="#alma">el alma</a></li>
+      <li><a href="#bosque">el bosque</a></li>
+      <li><a href="#reglas">las reglas</a></li>
+      <li><a href="#honor">créditos</a></li>
+      <li class="siempre"><a href="mi-primer-juego/" data-jugar>jugar</a></li>
+    </ul>
+  </nav>
+
+  <h1 class="titulo humo">UMBRAL</h1>
+  <p class="subtitulo humo d1">un plataformero en blanco y negro sobre perderse en los propios pensamientos… y volver</p>
+  <p class="logline humo d2">Un niño que no puede dormir se hunde en el bosque de su propia mente. Con la rama que su abuelo recogía del camino como única luz, tendrá que cruzar trampas, una araña y una niebla donde casi no se ve, para descubrir que a la sombra que lo persigue no se la vence huyendo: hay que dejar que lo alcance.</p>
+
+  <a class="jugar humo d3" href="mi-primer-juego/" data-jugar>
+    <span class="palabra">JUGAR</span>
+    <span class="debajo">entrar al bosque</span>
+  </a>
+  <p class="datos humo d3"><span>gratis, en el navegador</span><span>teclado o pantalla táctil</span><span>mejor con auriculares</span></p>
+
+  <a class="bajar" href="#alma">adéntrate</a>
+</header>
+
+<main>
+  <!-- ================= MISIÓN 1 · EL ALMA ================= -->
+  <section class="capitulo" id="alma" aria-labelledby="t-alma">
+    <span class="numeral humo">I · EL ALMA</span>
+    <h2 class="humo ancho" id="t-alma">Por qué existe este bosque</h2>
+
+    <blockquote class="cita humo">
+      «Un niño se hunde en el bosque de su propia mente y solo tiene una rama para volver: la que su abuelo recogía del camino.»
+      <small>EL GANCHO</small>
+    </blockquote>
+
+    <p class="lead humo">UMBRAL nace de las caminatas por el bosque que su autor hacía de niño con su abuelo, y del palo que él siempre recogía del camino para apoyarse. Ese palo es lo único que brilla en el juego.</p>
+    <p class="humo">El proyecto pedía que aprender fuera divertido y no un castigo. Aquí lo que se aprende no es una materia: es <strong>alfabetización emocional</strong>. Ponerle forma a lo que a veces no tiene nombre (la rumiación, la ansiedad, el aislamiento, el duelo) y practicar una forma sana de atravesarlo. No hay lecciones en pantalla ni preguntas: cada peligro es un patrón de pensamiento, y la manera de superarlo es una estrategia real.</p>
+
+    <div class="nucleo">
+      <canvas id="d-ciclo" width="560" height="340" role="img" aria-label="La sombra del niño, de pie en un rayo de luz en medio de la oscuridad"></canvas>
+      <div>
+        <span class="etiqueta humo">La resonancia ludonarrativa</span>
+        <h3 class="humo">El único nivel que se gana soltando los controles</h3>
+        <p class="humo">Durante todo el juego aprendes que avanzar es sobrevivir: correr, saltar, no detenerte. Al final, el camino se vuelve un ciclo: cada vez que llegas a la muralla de espinas vuelves al principio, y una sombra con tu misma forma se acerca un poco más.</p>
+        <p class="humo">La muralla solo cae cuando haces lo que ningún plataformero te pide: <strong>quedarte quieto en la luz y dejar que la sombra te alcance</strong>. No te hace daño; se vuelve tu sombra en el suelo. La mecánica no ilustra la lección, te obliga a practicarla con tus propias manos: no se trata de vencer los pensamientos oscuros ni de huir de ellos, sino de aceptar que existen sin dejar que te definan.</p>
+      </div>
+    </div>
+
+    <div class="cabecera-filas" aria-hidden="true"><span>Mecánica</span><span>Lo que pasa en el juego</span><span>Lo que se aprende</span></div>
+    <div class="filas">
+      <div class="fila humo"><h4>Caer no es perder</h4><p>No hay vidas ni «game over». Al caer, la luz del palo te levanta en el último lugar donde lo clavaste.</p><p class="aprende">Equivocarse es parte del camino.</p></div>
+      <div class="fila humo"><h4>La roca</h4><p>Te persigue cuesta abajo. Si la esquivas a tiempo, cae al foso y se convierte en el puente para seguir.</p><p class="aprende">La ansiedad, atravesada, también puede ser camino.</p></div>
+      <div class="fila humo"><h4>La araña</h4><p>Los que se quedaron quietos cuelgan envueltos en capullos. Si te atrapa, solo sales forcejeando.</p><p class="aprende">El aislamiento se rompe moviéndose, no esperando.</p></div>
+      <div class="fila humo"><h4>Los recuerdos</h4><p>Las zarzas con moras solo cuentan su fragmento si pasas cerca llevando el palo.</p><p class="aprende">Seguir adelante con lo que nos dejaron quienes ya no están.</p></div>
+      <div class="fila humo"><h4>La música</h4><p>La canción nunca se apaga: suena lejana, como desde otra habitación, o clara, según lo cerca que estés de la realidad.</p><p class="aprende">Notar cuándo uno se está alejando.</p></div>
+      <div class="fila humo"><h4>El ciclo</h4><p>Correr te devuelve al inicio. Solo quedarte quieto en la luz rompe la muralla.</p><p class="aprende">Aceptar en vez de huir.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= CARACTERÍSTICAS ================= -->
+  <section class="capitulo" id="bosque" aria-labelledby="t-bosque">
+    <span class="numeral humo">II · EL BOSQUE</span>
+    <h2 class="humo ancho" id="t-bosque">Lo que te espera entre la niebla</h2>
+    <p class="lead humo">Una habitación de noche, un bosque que es una mente, una araña, la niebla, un ciclo y, al final, la luz. Todo en blanco y negro, sin una sola palabra de más.</p>
+
+    <div class="dioramas">
+      <figure class="diorama humo"><canvas data-diorama="palo" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>El palo</h3><p>No es un bastón comprado: es una rama del camino. Lo único que brilla en el bosque, te alumbra la niebla y te levanta cuando caes.</p></figcaption></figure>
+      <figure class="diorama humo d1"><canvas data-diorama="moras" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las moras</h3><p>Zarzas de recuerdos. Al pasar con el palo, cada una cuenta un fragmento de las caminatas que ya no volverán.</p></figcaption></figure>
+      <figure class="diorama humo d2"><canvas data-diorama="trampa" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las trampas</h3><p>Pensamientos que aparecen de golpe y te atrapan cuando no miras.</p></figcaption></figure>
+      <figure class="diorama humo"><canvas data-diorama="maza" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las mazas</h3><p>Pensamientos que van y vuelven, siempre con el mismo ritmo. Hay que aprender su compás para pasar.</p></figcaption></figure>
+      <figure class="diorama humo d1"><canvas data-diorama="roca" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>La roca</h3><p>La ansiedad que te persigue cuesta abajo… y que, si la esquivas, se vuelve puente.</p></figcaption></figure>
+      <figure class="diorama humo d2"><canvas data-diorama="sombra" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>La sombra</h3><p>Te sigue en cada vuelta del ciclo. Tiene tu forma, pero no eres tú.</p></figcaption></figure>
+    </div>
+
+    <h3 class="humo" style="margin-top:64px">Hecho a mano, con código</h3>
+    <ul class="tecnica">
+      <li class="humo"><b>Cero archivos de imagen.</b> El cielo, cuatro capas de bosque, la niebla y la utilería se dibujan con Canvas 2D al arrancar. Este fondo también.</li>
+      <li class="humo"><b>Sonido sintetizado.</b> Viento, pasos, trampas, agua y la roca salen de Web Audio API; la canción pasa por un filtro que la acerca o la aleja.</li>
+      <li class="humo"><b>Animación procedural.</b> Piernas, brazos e inclinación se calculan con la velocidad; la bufanda usa física Verlet.</li>
+      <li class="humo"><b>Phaser 4.</b> Física Arcade con <i>coyote time</i>, <i>jump buffer</i> y salto variable, y filtros de cámara para el grano y el parpadeo de proyector.</li>
+      <li class="humo"><b>Parallax de siete capas,</b> primer plano desenfocado, partículas de polvo y viñeta.</li>
+      <li class="humo"><b>Juega donde quieras:</b> teclado o controles táctiles, pantalla completa con <kbd>F</kbd>, y volumen por canales que se recuerda.</li>
+    </ul>
+
+    <h3 class="humo" style="margin-top:64px">Controles</h3>
+    <table class="controles humo">
+      <thead><tr><th scope="col">Acción</th><th scope="col">Teclado</th><th scope="col">Táctil</th></tr></thead>
+      <tbody>
+        <tr><td>Caminar</td><td><kbd>←</kbd><kbd>→</kbd> o <kbd>A</kbd><kbd>D</kbd></td><td>botones ← →</td></tr>
+        <tr><td>Saltar · abrir · tomar</td><td><kbd>↑</kbd>, <kbd>W</kbd> o <kbd>Espacio</kbd></td><td>botón ↑</td></tr>
+        <tr><td>Empujar la caja</td><td>camina contra ella</td><td>—</td></tr>
+        <tr><td>Volver al último punto de control</td><td><kbd>R</kbd></td><td>—</td></tr>
+        <tr><td>Volumen · silencio · pantalla completa</td><td><kbd>V</kbd> · <kbd>M</kbd> · <kbd>F</kbd></td><td>icono ♪</td></tr>
+        <tr><td>Adelantar pensamientos y créditos</td><td>cualquier tecla</td><td>un toque</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= MISIÓN 2 · LEGAL Y ÉTICO ================= -->
+  <section class="capitulo" id="reglas" aria-labelledby="t-reglas">
+    <span class="numeral humo">III · LAS REGLAS DEL MUNDO REAL</span>
+    <h2 class="humo ancho" id="t-reglas">Lo que hay que saber antes de entrar</h2>
+
+    <div class="panel clasificacion humo">
+      <div class="sello" role="img" aria-label="Clasificación T, mayores de 12 años">
+        <div class="arriba">UMBRAL · CLASIFICA</div>
+        <div class="letra">T</div>
+        <div class="edad">12+</div>
+        <div class="abajo">Tierno, pero Tenso</div>
+      </div>
+      <div>
+        <h3>Clasificación T: «Tierno, pero Tenso»</h3>
+        <p>Apto para cualquier humano que alguna vez se quedó mirando el techo a las tres de la mañana. Contiene trampas para osos sin un solo oso, una araña con serios problemas de apego, raíces que no respetan el espacio personal y una cantidad emocionalmente peligrosa de moras. Ningún niño resulta herido: cuando cae, la luz del palo lo vuelve a levantar.</p>
+        <ul class="chips" aria-label="Descriptores de contenido">
+          <li>peligro de fantasía leve</li><li>sin sangre</li><li>temas de duelo y salud mental</li>
+          <li>parpadeo suave de proyector</li><li>sin compras ni anuncios</li><li>sin datos personales</li>
+        </ul>
+        <p class="nota">Equivalencia orientativa: PEGI 12 · ESRB T (Teen). Es una autoclasificación hecha por el autor; el juego no ha sido evaluado por PEGI ni por la ESRB.</p>
+      </div>
+    </div>
+
+    <div class="panel cuidado humo">
+      <h3>Con cuidado</h3>
+      <p>UMBRAL habla de pensamientos oscuros y de perder a alguien. Nunca muestra autolesiones ni métodos: lo difícil se cuenta con el bosque, la niebla y la luz, y el final celebra la decisión de volver. Si al jugar algo te remueve, no lo cargues solo.</p>
+      <p class="linea">En Ecuador: <b>171, opción 6</b> (atención en salud mental del Ministerio de Salud Pública). En una emergencia: <b>911</b>.</p>
+    </div>
+
+    <div class="tres">
+      <div class="panel humo"><h3>Privacidad</h3><p>Sin cuentas, analíticas ni anuncios. El juego solo guarda en tu navegador el volumen que elijas. Para funcionar carga Phaser desde jsDelivr y las fuentes desde Google Fonts, que como cualquier servidor web pueden registrar tu IP.</p></div>
+      <div class="panel humo d1"><h3>La música</h3><p>El soundtrack es una versión de «Redecorate» (Twenty One Pilots) hecha por Nic Stonewood con los stems. No es música libre: los derechos son de sus autores. Se usa sin fines de lucro en un proyecto académico, con crédito, y se retirará si sus titulares lo piden. El juego funciona sin ella.</p></div>
+      <div class="panel humo d2"><h3>Inspiración</h3><p>La estética de siluetas en blanco y negro se inspira en <i>LIMBO</i> (Playdead), y los temas, en canciones de Twenty One Pilots. El personaje, el nivel, el arte y el sonido son originales: no se usa ningún recurso, personaje ni letra de esas obras.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= MURO DE HONOR ================= -->
+  <section class="capitulo" id="honor" aria-labelledby="t-honor">
+    <span class="numeral humo">IV · MURO DE HONOR</span>
+    <h2 class="humo ancho" id="t-honor">Quienes hicieron posible el camino</h2>
+    <p class="lead humo">Nada de esto existiría sin la gente que comparte su trabajo con el mundo.</p>
+
+    <div class="muro">
+      <article class="placa humo"><span class="rol">Motor</span><h3 class="nombre"><a href="https://phaser.io" rel="noopener">Phaser 4</a></h3><p>Phaser Studio Inc. y su comunidad. Física, cámara, filtros y todo lo que mueve el juego.</p><span class="licencia">Licencia MIT</span></article>
+      <article class="placa humo d1"><span class="rol">Tipografía</span><h3 class="nombre"><a href="https://fonts.google.com/specimen/Cormorant+Garamond" rel="noopener">Cormorant Garamond</a></h3><p>Christian Thalmann (Catharsis Fonts). La letra de cada recuerdo, del juego y de esta página.</p><span class="licencia">SIL Open Font License 1.1</span></article>
+      <article class="placa humo d2"><span class="rol">Distribución</span><h3 class="nombre"><a href="https://www.jsdelivr.com" rel="noopener">jsDelivr</a></h3><p>CDN gratuito y de código abierto que entrega Phaser a cada jugador.</p><span class="licencia">Servicio libre y gratuito</span></article>
+      <article class="placa humo"><span class="rol">Soundtrack</span><h3 class="nombre">«Redecorate»</h3><p>Twenty One Pilots. Versión <i>Stems Shutter</i> de Nic Stonewood (YouTube).</p><span class="licencia cerrada">© sus autores · uso académico sin fines de lucro</span></article>
+      <article class="placa humo d1"><span class="rol">Arte y sonido</span><h3 class="nombre">Isaac Proaño</h3><p>Cada árbol, cada trampa y cada ráfaga de viento, generados por código con Canvas 2D y Web Audio API.</p><span class="licencia">Original</span></article>
+      <article class="placa humo d2"><span class="rol">Inspiración</span><h3 class="nombre"><i>LIMBO</i> · Twenty One Pilots</h3><p>Playdead, por enseñar cuánto se puede contar con una silueta. Twenty One Pilots, por las canciones que inspiraron los temas.</p><span class="licencia cerrada">Solo como referencia</span></article>
+      <div class="dedicatoria humo"><canvas id="palo-dedicatoria" width="52" height="200" aria-hidden="true"></canvas><p>para mi abuelo</p></div>
+    </div>
+  </section>
+
+  <!-- ================= MISIÓN 4 · HOGAR INDIE + CI/CD ================= -->
+  <section class="capitulo" id="hogar" aria-labelledby="t-hogar">
+    <span class="numeral humo">V · SU HOGAR</span>
+    <h2 class="humo ancho" id="t-hogar">Dónde vive UMBRAL</h2>
+
+    <div class="hogar">
+      <div class="panel humo">
+        <h3>itch.io</h3>
+        <p>Elegimos itch.io porque es el paraíso de los juegos indie en HTML5: se juega en el navegador sin instalar nada, cada creador controla su página, y su herramienta de línea de comandos, <strong>Butler</strong>, permite publicar de forma automática.</p>
+        <a class="boton" id="enlace-itch" href="#" aria-disabled="true">página en itch.io · muy pronto</a>
+        <p class="nota" style="margin-top:16px">También en GitHub: <a href="https://github.com/2026B-sof-jueg-gr1/proano-zambrano-isaac-joshua-gr1" rel="noopener">el código fuente</a>.</p>
+      </div>
+      <div class="panel humo d1">
+        <h3>La fábrica automática</h3>
+        <p>Nadie sube el juego a mano. Cada cambio sigue este camino solo, en un par de minutos:</p>
+        <ol class="tuberia">
+          <li><p><b>git push a <code>main</code></b></p></li>
+          <li><p><b>GitHub Actions</b> revisa que el código no tenga errores de sintaxis y que no falte ningún archivo.</p></li>
+          <li><p><b>Butler</b> sube la carpeta del juego a itch.io, canal <code>html5</code>.</p></li>
+          <li><p><b>GitHub Pages</b> actualiza esta página.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= EL FINAL: LA LUZ ================= -->
+<footer class="luz" id="luz">
+  <p class="epitafio humo">A veces, lo que queda de alguien<br>cabe en una sola mano.</p>
+  <a class="jugar humo d1" href="mi-primer-juego/" data-jugar>
+    <span class="palabra">JUGAR</span>
+    <span class="debajo">volver al bosque</span>
+  </a>
+  <p class="stay humo">Stay Alive</p>
+  <p class="simbolo humo d1" aria-label="símbolo de Twenty One Pilots">|-/</p>
+  <p class="pie">UMBRAL · Isaac Joshua Proaño Zambrano · 2026 · hecho con Phaser 4 para ISWD823 · <a href="https://github.com/2026B-sof-jueg-gr1/proano-zambrano-isaac-joshua-gr1" rel="noopener">código</a></p>
+</footer>
+
+<!-- El mismo generador de arte del juego -->
+<script src="mi-primer-juego/art.js?v=30"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* Enlace a la página de itch.io: pégalo aquí cuando la crees (ej. 'https://tu-estudio.itch.io/umbral'). */
+  const ITCH_URL = '';
+
+  const root = document.documentElement;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* ---------- itch.io ---------- */
+  const itch = document.getElementById('enlace-itch');
+  if (ITCH_URL) { itch.href = ITCH_URL; itch.removeAttribute('aria-disabled'); itch.textContent = 'jugar en itch.io'; itch.rel = 'noopener'; }
+
+  /* ---------- textos de humo: se condensan al entrar en pantalla ---------- */
+  const humos = document.querySelectorAll('.humo');
+  if (!('IntersectionObserver' in window) || reduce) humos.forEach(el => el.classList.add('visto'));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    humos.forEach(el => io.observe(el));
+  }
+
+  /* ---------- JUGAR: fundido a negro antes de entrar, como en el juego ---------- */
+  document.querySelectorAll('[data-jugar]').forEach(a => a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0 || reduce) return;
+    e.preventDefault();
+    document.body.classList.add('saliendo');
+    setTimeout(() => { location.href = a.getAttribute('href'); }, 850);
+  }));
+  window.addEventListener('pageshow', () => document.body.classList.remove('saliendo'));   // al volver con «atrás»
+
+  const ART = window.ART;
+  if (!ART) return;                       // sin art.js la página sigue funcionando, solo sin bosque
+
+  /* ---------- grano de película (la misma textura del juego) ---------- */
+  document.querySelector('.grano').style.background = `url(${ART.grain(256).toDataURL()})`;
+
+  /* ---------- texturas del juego ---------- */
+  const VW = 1280, VH = 720;
+  const tex = {
+    sky: ART.sky(VW, VH),
+    f1: ART.forestLayer({ shade: 'rgb(172,172,168)', count: 16, minW: 5, maxW: 13, groundY: 520, blur: 3, seed: 11 }),
+    f2: ART.forestLayer({ shade: 'rgb(138,138,134)', count: 11, minW: 10, maxW: 22, groundY: 560, blur: 2, seed: 22 }),
+    f3: ART.forestLayer({ shade: 'rgb(98,98,95)', count: 8, minW: 16, maxW: 32, groundY: 610, blur: 1.2, seed: 33 }),
+    f4: ART.forestLayer({ shade: 'rgb(52,52,50)', count: 6, minW: 24, maxW: 46, groundY: 665, blur: 0.6, seed: 44 }),
+    fog1: ART.fog(2048, VH, 5, 0.3), fog2: ART.fog(2048, VH, 6, 0.24), fog3: ART.fog(2048, VH, 7, 0.18),
+    ground: ART.forestLayer({ shade: '#050505', count: 0, minW: 1, maxW: 1, groundY: 664, seed: 7 }),
+    ray: ART.lightRay(420, 900), glow: ART.glow(256), fg: ART.foreground(2048, 420, 99),
+    vignette: ART.vignette(VW, VH), cane: ART.cane(true), mote: ART.dot(8, 255)
+  };
+  const groundY = x => { const w = 2048; x = ((x % w) + w) % w; return 664 + Math.sin(x / w * Math.PI * 6) * 10 + Math.sin(x / w * Math.PI * 14) * 4; };
+
+  /* ---------- dioramas: pequeñas escenas del juego ---------- */
+  function diorama(cv, kind) {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, gy = H - 34;
+    const dark = kind === 'sombra';
+    g.drawImage(tex.sky, 0, 120, VW, 480, 0, 0, W, H);
+    if (dark) { g.fillStyle = 'rgba(0,0,0,0.88)'; g.fillRect(0, 0, W, H); }
+    g.globalAlpha = dark ? 0.25 : 0.8; g.drawImage(tex.f3, 300, 300, 720, 420, 0, -20, W, H * 1.15);
+    g.globalAlpha = dark ? 0.15 : 0.7; g.drawImage(tex.fog2, 200, 200, 900, 500, 0, 0, W, H);
+    g.globalAlpha = 1;
+    g.drawImage(tex.ground, 400, 640, 720, 80, 0, gy - 8, W * 1.6, 80);
+    const at = (img, x, y, s, rot = 0, ox = 0.5, oy = 1) => {
+      g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(img, -img.width * ox * s, -img.height * oy * s, img.width * s, img.height * s); g.restore();
+    };
+    const glow = (x, y, s, a) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; at(tex.glow, x, y, s, 0, 0.5, 0.5); g.restore(); };
+    if (kind === 'palo') { glow(W / 2, gy - 60, 1.3, 0.55); at(tex.cane, W / 2, gy + 4, 0.75, -0.08, 24 / 52, 196 / 200); }
+    if (kind === 'moras') at(ART.bramble(300, 150, 9, 40), W / 2, gy + 6, 0.8);
+    if (kind === 'trampa') at(ART.trap(false), W / 2, gy + 10, 1.3);
+    if (kind === 'maza') {
+      g.strokeStyle = '#050505'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 40, 0); g.lineTo(W / 2 + 30, 108); g.stroke();
+      at(ART.mace(), W / 2 + 34, 115, 0.9, 0, 0.5, 0.5);
+    }
+    if (kind === 'roca') { at(ART.boulder(90), W / 2 + 40, gy + 8, 0.72); g.fillStyle = 'rgba(20,20,20,0.5)'; for (let i = 0; i < 4; i++) g.fillRect(W / 2 - 120 + i * 18, gy - 40 + i * 7, 26 - i * 4, 2); }
+    if (kind === 'sombra') {
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35; g.drawImage(tex.ray, W / 2 - 110, -40, 220, H + 40); g.restore();
+      at(ART.shadowKid(), W / 2, gy + 10, 0.85);
+    }
+    g.globalAlpha = 0.85; g.drawImage(tex.vignette, 0, 0, W, H); g.globalAlpha = 1;
+  }
+  document.querySelectorAll('canvas[data-diorama]').forEach(c => diorama(c, c.dataset.diorama));
+  diorama(document.getElementById('d-ciclo'), 'sombra');
+  (function () {                                   // el palo de la dedicatoria
+    const c = document.getElementById('palo-dedicatoria'); c.getContext('2d').drawImage(tex.cane, 0, 0);
+  })();
+
+  /* ---------- la escena del fondo ---------- */
+  const cv = document.getElementById('escena'), ctx = cv.getContext('2d');
+  const flick = document.querySelector('.parpadeo');
+  const footer = document.getElementById('luz');
+  const layers = [[tex.f1, 0.12, 1, 0], [tex.fog1, 0.18, 0.9, 6], [tex.f2, 0.28, 1, 0], [tex.fog2, 0.4, 0.9, 10],
+                  [tex.f3, 0.52, 1, 0], [tex.fog3, 0.66, 0.8, 14], [tex.f4, 0.78, 1, 0]];
+  const motes = Array.from({ length: 46 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, s: 0.3 + Math.random() * 0.6, sf: 0.85 + Math.random() * 0.4, seed: Math.random() * 100, a: 0.15 + Math.random() * 0.35 }));
+  let W = 0, H = 0, dpr = 1, scale = 1, ox = 0, oy = 0;
+  const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, last: -10, lx: 0, ly: 0 };
+  let caneGlow = 0.85, caneTarget = 0.85, lastT = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    scale = Math.max(W / VW, H / VH);
+    ox = (W - VW * scale) / 2; oy = H - VH * scale;           // anclado abajo: siempre se ve el suelo
+  }
+  function tile(img, x, y, alpha) {
+    const w = img.width; x = ((x % w) + w) % w;
+    ctx.globalAlpha = alpha;
+    for (let xx = -x; xx < VW; xx += w) ctx.drawImage(img, xx, y);
+  }
+
+  function draw(now) {
+    const t = reduce ? 0 : now / 1000, dt = clamp(t - lastT, 0, 0.1); lastT = t;
+    mouse.x = lerp(mouse.x, mouse.tx, 0.05); mouse.y = lerp(mouse.y, mouse.ty, 0.05);
+    const camX = (mouse.x - 0.5) * 90 + Math.sin(t * 0.07) * 40, camY = (mouse.y - 0.5) * 14;
+
+    // cuánto hemos bajado: el bosque se oscurece (la niebla) y al final llega la luz
+    const max = Math.max(1, document.documentElement.scrollHeight - H);
+    const p = window.scrollY / max;
+    const white = clamp(1 - footer.getBoundingClientRect().top / H, 0, 1);
+    const dark = (smooth(0.0, 0.14, p) * 0.7 + smooth(0.3, 0.75, p) * 0.18) * (1 - smooth(0.15, 0.85, white));
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ox * dpr, oy * dpr);
+
+    ctx.drawImage(tex.sky, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.16; ctx.drawImage(tex.glow, VW * 0.62 - 640 - camX * 0.02, VH * 0.3 - 640, 1280, 1280);
+    ctx.globalCompositeOperation = 'source-over';
+    layers.forEach(([img, f, a, drift]) => {
+      ctx.save(); ctx.translate(0, -camY * f * 2); tile(img, camX * f + t * drift, 0, a); ctx.restore();
+    });
+    // rayos de luz entre los árboles
+    ctx.globalCompositeOperation = 'lighter';
+    [[300, 0.24, -12], [760, 0.2, -6], [1120, 0.26, -10]].forEach(([x, a, ang], i) => {
+      ctx.save(); ctx.translate(x - camX * 0.85, -40); ctx.rotate(ang * Math.PI / 180);
+      ctx.globalAlpha = a * (0.75 + 0.25 * Math.sin(t * 0.6 + i * 1.7)); ctx.drawImage(tex.ray, -250, 0, 504, 900); ctx.restore();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+
+    // suelo y el palo, clavado y brillando
+    const viewW = W / scale, left = (VW - viewW) / 2;
+    tile(tex.ground, camX, 0, 1);
+    const sx = left + viewW * (W < 700 ? 0.84 : 0.85), wx = sx + camX, gy = groundY(wx);
+    if (Math.random() < 0.025) caneTarget = Math.random() * 0.3; else if (Math.random() < 0.08) caneTarget = 0.8 + 0.2 * Math.sin(t * 2.3);
+    caneGlow = lerp(caneGlow, reduce ? 0.85 : caneTarget, 0.2);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.35 + caneGlow * 0.45; ctx.drawImage(tex.glow, sx - 150, gy - 230, 300, 300);
+    ctx.globalAlpha = 0.25 + caneGlow * 0.2; ctx.drawImage(tex.glow, sx - 120, gy - 40, 240, 70);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.globalAlpha = 1; ctx.translate(sx, gy + 6); ctx.rotate(-0.1);
+    ctx.drawImage(tex.cane, -24 * 0.85, -196 * 0.85, 52 * 0.85, 200 * 0.85); ctx.restore();
+
+    // polvo en la luz
+    ctx.globalCompositeOperation = 'lighter';
+    motes.forEach(m => {
+      const x = ((m.x - camX * m.sf + Math.sin(t * 0.3 + m.seed) * 30) % (VW + 200) + VW + 200) % (VW + 200) - 100;
+      const y = ((m.y - t * 6 + Math.sin(t * 0.5 + m.seed) * 20) % VH + VH) % VH;
+      ctx.globalAlpha = m.a * (0.6 + 0.4 * Math.sin(t * 1.3 + m.seed)) * (1 - dark * 0.6);
+      ctx.drawImage(tex.mote, x, y, 8 * m.s, 8 * m.s);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    tile(tex.fog3, camX * 1.15 + t * 20, 0, 0.18);
+    tile(tex.fg, camX * 1.35, VH - 330, 0.95);
+    ctx.globalAlpha = 1; ctx.drawImage(tex.vignette, 0, 0, VW, VH);
+
+    // la niebla oscura: solo se ve lo que alumbra la luz (el cursor o el palo)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (dark > 0.01) {
+      const recent = t - mouse.last < 4 || reduce;
+      const lx = recent ? mouse.lx : sx * scale + ox, ly = recent ? mouse.ly : (gy - 80) * scale + oy;
+      const R = Math.max(220, Math.min(W, H) * 0.42) * (1 + Math.sin(t * 2.3) * 0.03);
+      const rg = ctx.createRadialGradient(lx * dpr, ly * dpr, 0, lx * dpr, ly * dpr, R * dpr);
+      rg.addColorStop(0, `rgba(0,0,0,${dark * 0.25})`); rg.addColorStop(0.55, `rgba(0,0,0,${dark * 0.8})`); rg.addColorStop(1, `rgba(0,0,0,${dark})`);
+      ctx.globalAlpha = 1; ctx.fillStyle = rg; ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+    if (white > 0.01) { ctx.globalAlpha = smooth(0, 1, white) * 0.95; ctx.fillStyle = '#efeee9'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.globalAlpha = 1;
+
+    // parpadeo de proyector antiguo
+    if (!reduce) flick.style.opacity = Math.random() < 0.06 ? (Math.random() * 0.05).toFixed(3) : (parseFloat(flick.style.opacity || 0) * 0.8).toFixed(3);
+    if (!reduce) requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', () => { resize(); if (reduce) draw(0); });
+  window.addEventListener('pointermove', e => {
+    mouse.tx = e.clientX / W; mouse.ty = e.clientY / H; mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.last = performance.now() / 1000;
+  }, { passive: true });
+  if (reduce) { window.addEventListener('scroll', () => draw(0), { passive: true }); draw(0); }
+  else requestAnimationFrame(draw);
+})();
+</script>
 </body>
 </html>

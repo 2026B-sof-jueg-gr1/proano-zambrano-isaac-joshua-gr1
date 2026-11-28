@@ -1,0 +1,103 @@
+# =========================================================================
+#  UMBRAL · La fábrica automática (CI/CD)
+#
+#  En cada push a main:
+#    1. verificar   → revisa que el JavaScript no tenga errores de sintaxis
+#                     y que existan todos los archivos que cargan las páginas.
+#    2. publicar    → sube la carpeta del juego (mi-primer-juego/) a itch.io
+#                     con Butler, en el canal "html5".
+#  La landing page la publica GitHub Pages (despliegue desde la rama main).
+#
+#  Configuración (una sola vez, en GitHub → Settings → Secrets and variables → Actions):
+#    Secret    BUTLER_API_KEY  → API key de itch.io (itch.io → Settings → API keys)
+#    Variable  ITCH_USER       → tu usuario de itch.io (ej. mi-estudio)
+#    Variable  ITCH_GAME       → el nombre del juego en la URL (ej. umbral)
+#  Mientras falten, el paso de publicar se salta sin fallar.
+# =========================================================================
+name: Publicar en itch.io
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          # botón "Run workflow" para publicar a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: itch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Verificar el juego
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sintaxis de JavaScript
+        run: |
+          for f in mi-primer-juego/*.js; do
+            node --check "$f" && echo "ok  $f"
+          done
+
+      - name: Archivos que cargan las páginas
+        run: |
+          falta=0
+          # scripts locales del juego (sin el ?v= de caché)
+          for src in $(grep -oE 'src="[^"]+"' mi-primer-juego/index.html | cut -d'"' -f2 | grep -v '^http'); do
+            f="mi-primer-juego/${src%%\?*}"
+            if [ -f "$f" ]; then echo "ok  $f"; else echo "::error::Falta $f"; falta=1; fi
+          done
+          for f in mi-primer-juego/musica/umbral.mp3 mi-primer-juego/art.js index.html; do
+            if [ -f "$f" ]; then echo "ok  $f"; else echo "::error::Falta $f"; falta=1; fi
+          done
+          exit $falta
+
+  publicar:
+    name: Publicar en itch.io
+    needs: verificar
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_CREDENTIALS: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_USER: ${{ vars.ITCH_USER }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Está configurado itch.io?
+        id: config
+        run: |
+          if [ -z "$BUTLER_CREDENTIALS" ] || [ -z "$ITCH_USER" ] || [ -z "$ITCH_GAME" ]; then
+            echo "::notice::Falta BUTLER_API_KEY, ITCH_USER o ITCH_GAME: no se publica en itch.io todavía."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar el paquete
+        if: steps.config.outputs.listo == 'si'
+        run: |
+          mkdir -p build
+          cp -r mi-primer-juego build/umbral
+          # Para publicar sin el soundtrack (el juego funciona igual, con el acorde sintetizado al final):
+          # rm build/umbral/musica/umbral.mp3
+          du -sh build/umbral
+
+      # Antes josephbmanley/butler-publish-itchio-action (el repositorio se movió a yeslayla).
+      - name: Subir con Butler
+        if: steps.config.outputs.listo == 'si'
+        uses: yeslayla/butler-publish-itchio-action@v1.2.0
+        env:
+          CHANNEL: html5
+          PACKAGE: build/umbral
+          VERSION: 1.0.${{ github.run_number }}
+
+      - name: Resumen
+        if: steps.config.outputs.listo == 'si'
+        run: |
+          echo "### UMBRAL publicado en itch.io 🌲" >> "$GITHUB_STEP_SUMMARY"
+          echo "Versión **1.0.${{ github.run_number }}** · canal \`html5\` · https://$ITCH_USER.itch.io/$ITCH_GAME" >> "$GITHUB_STEP_SUMMARY"

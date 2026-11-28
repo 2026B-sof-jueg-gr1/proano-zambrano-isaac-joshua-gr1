@@ -9,7 +9,7 @@
  *    3. Personaje: física, animación procedural y bufanda
  *    4. Peligros: trampas, estacas, péndulos, agua y la roca
  *    5. Muerte, puntos de control y final
- *  Parámetros de prueba en la URL:  ?debug  ·  ?x=4000 (empezar en esa x)
+ *  Parámetros de prueba en la URL:  ?debug  ·  ?x=4000 (empezar en esa x)  ·  ?epilogo
  * ========================================================================= */
 (function () {
     'use strict';
@@ -345,6 +345,7 @@
             const L = LEVEL;
             this.t = 0;
             this.smokes = [];                         // todos los textos de humo (se dibujan en update)
+            this.creditPages = null; this.creditsReady = false; this.creditBusy = false;   // la escena se reutiliza al reiniciar
             this.state = 'title';
             this.roomActive = false;
             this.physics.world.gravity.y = P.gravity;
@@ -470,7 +471,11 @@
             });
             kb.on('keydown-M', () => this.toast(SFX.toggleMute() ? 'sonido apagado' : 'sonido encendido'));
             kb.on('keydown-R', () => { if (this.state === 'play' && !this.panelOpen) this.kill('restart'); });
-            kb.on('keydown', e => { if (this.panelOpen || e.code === 'KeyV' || e.code === 'Escape') return; this.anyInput(); });
+            kb.on('keydown', e => { if (this.panelOpen || e.code === 'KeyV' || e.code === 'KeyF' || e.code === 'Escape') return; this.anyInput(); });
+            kb.on('keydown-F', () => {                              // pantalla completa (útil dentro del iframe de itch.io)
+                const sc = this.scale;
+                if (sc.isFullscreen) sc.stopFullscreen(); else sc.startFullscreen();
+            });
             // un toque sobre un botón de la interfaz (p. ej. el icono de volumen) no cuenta como "empezar"
             this.input.on('pointerdown', (p, over) => { if (this.panelOpen || (over && over.length)) return; this.anyInput(); });
             kb.on('keydown-V', () => this.togglePanel());
@@ -523,7 +528,7 @@
             this.subtitle = this.add.text(VIEW_W / 2, VIEW_H * 0.3 + 92, this.isTouch ? 'toca para empezar' : 'pulsa cualquier tecla', {
                 fontFamily: serif, fontSize: '26px', fontStyle: 'italic', color: '#b8b8b8'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(30).setAlpha(0);
-            this.credits = this.add.text(VIEW_W - 28, VIEW_H - 24, 'M  silencio     V  volumen     R  reintentar', {
+            this.credits = this.add.text(VIEW_W - 28, VIEW_H - 24, 'M  silencio     V  volumen     F  pantalla completa     R  reintentar', {
                 fontFamily: serif, fontSize: '18px', color: '#8a8a8a'
             }).setOrigin(1, 1).setScrollFactor(0).setDepth(30).setAlpha(0);
             this.toastText = this.add.text(28, VIEW_H - 24, '', {
@@ -556,6 +561,8 @@
                 this.startRoomIntro();
             } else if (this.state === 'intro' && this.monoIdx < MONOLOGUE.length && this.t - this.monoShownAt > 0.7) {
                 this.nextMono();                                    // adelantar el monólogo
+            } else if (this.state === 'credits' && !this.creditsReady) {
+                if (this.creditPage >= 0 && this.t - this.creditPageAt > 1.5) this.nextCreditPage();   // adelantar una pantalla
             } else if (this.state === 'credits' && this.creditsReady) {
                 this.state = 'leaving';
                 SFX.stopMusic(1.2);
@@ -2072,31 +2079,71 @@
             } });
         }
 
+        /** Créditos en cuatro pantallas: el juego · para mi abuelo · habla con alguien · Stay Alive.
+         *  Cada una se puede adelantar con una tecla; en la última, una tecla vuelve a empezar. */
         showCredits() {
+            if (this.creditPages) return;                  // solo una vez por partida
             this.state = 'credits';
             this.endWalk = 0;
+            this.creditsReady = false;
+            this.creditPage = -1;
             const serif = '"Cormorant Garamond", Georgia, serif';
             const cx = VIEW_W / 2, cy = VIEW_H / 2;
-            const lines = [
-                [cy - 80, 'UMBRAL', 84, '300', 30],
-                [cy + 10, 'un juego de Isaac Proaño', 28, 'italic', 2],
-                [cy + 50, 'hecho con Phaser 4  ·  2026', 20, 'normal', 4],
-                [cy + 88, 'música: «Redecorate» (Stems Shutter) — Twenty One Pilots', 18, 'italic', 1],
-                [cy + 112, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1],
-                [cy + 150, 'para mi abuelo', 22, 'italic', 3],
-                [cy + 186, 'si alguna vez te sientes así, habla con alguien', 17, 'italic', 1],
-                [cy + 232, 'Stay Alive', 24, '300', 6],
-                [cy + 300, this.isTouch ? 'toca para volver a empezar' : 'pulsa cualquier tecla para volver a empezar', 16, 'italic', 1]
-            ];
-            const lastLine = lines.length - 1;
             const black = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(46).setAlpha(0);
             this.tweens.add({ targets: black, alpha: 1, duration: 3500, delay: 800 });
-            lines.forEach(([y, s, size, style, ls], i) => {
-                const t = this.add.text(cx, y, s, { fontFamily: serif, fontSize: size + 'px', fontStyle: style, color: '#d8d8d8' })
+            const txt = (y, s, size, style, ls, full = 0.92) => {
+                const t = this.add.text(cx, y, s, { fontFamily: serif, fontSize: size + 'px', fontStyle: style, color: '#d8d8d8', align: 'center' })
                     .setOrigin(0.5).setScrollFactor(0).setDepth(47).setLetterSpacing(ls).setAlpha(0);
-                this.tweens.add({ targets: t, alpha: i === lastLine ? 0.55 : 0.92, duration: 2500, delay: 4200 + i * 1100 });
+                t.full = full; return t;
+            };
+            const smoke = (y, s, size) => {
+                const t = this.smokeText(cx, y, s, { fontFamily: serif, fontStyle: 'italic', fontSize: size + 'px', lineSpacing: 12 })
+                    .setScrollFactor(0).setDepth(47.5).setAlpha(0);
+                t.k = Math.min(t.k, 1.3);                 // letras grandes, pero el humo igual de sutil
+                t.full = 0.95; return t;
+            };
+            this.creditPages = [
+                { hold: 7500, stagger: 800, items: [
+                    txt(cy - 95, 'UMBRAL', 84, '300', 30),
+                    txt(cy + 5, 'un juego de Isaac Proaño', 28, 'italic', 2),
+                    txt(cy + 45, 'hecho con Phaser 4  ·  2026', 20, 'normal', 4),
+                    txt(cy + 110, 'música: «Redecorate» (Stems Shutter) — Twenty One Pilots', 18, 'italic', 1),
+                    txt(cy + 136, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1)
+                ] },
+                { hold: 7000, items: [smoke(cy, 'para mi abuelo', 92)] },
+                { hold: 8500, stagger: 2600, items: [
+                    smoke(cy - 30, 'si alguna vez te sientes así,\nhabla con alguien', 44),
+                    txt(cy + 100, 'en Ecuador: línea 171, opción 6 (Ministerio de Salud Pública)  ·  emergencias: 911', 17, 'normal', 1, 0.72)
+                ] },
+                { last: true, stagger: 1800, items: [
+                    txt(cy - 20, 'Stay Alive', 84, '300', 20),
+                    txt(cy + 70, '|-/', 36, '300', 2, 0.7),
+                    txt(VIEW_H - 64, this.isTouch ? 'toca para volver a empezar' : 'pulsa cualquier tecla para volver a empezar', 16, 'italic', 1, 0.5)
+                ] }
+            ];
+            this.time.delayedCall(4300, () => this.showCreditPage(0));
+        }
+
+        showCreditPage(i) {
+            const page = this.creditPages[i];
+            this.creditPage = i;
+            this.creditPageAt = this.t;
+            page.items.forEach((o, j) => this.tweens.add({ targets: o, alpha: o.full, duration: 2400, delay: j * (page.stagger || 0) }));
+            if (page.last) this.time.delayedCall(2600, () => { this.creditsReady = true; });
+            else this.creditTimer = this.time.delayedCall(page.hold, () => this.nextCreditPage());
+        }
+
+        nextCreditPage() {
+            const page = this.creditPages && this.creditPages[this.creditPage];
+            if (!page || page.last || this.creditBusy) return;
+            this.creditBusy = true;
+            if (this.creditTimer) this.creditTimer.remove();
+            page.items.forEach(o => { this.tweens.killTweensOf(o); this.tweens.add({ targets: o, alpha: 0, duration: 1500 }); });
+            this.time.delayedCall(2100, () => {
+                page.items.forEach(o => o.destroy());
+                this.creditBusy = false;
+                this.showCreditPage(this.creditPage + 1);
             });
-            this.time.delayedCall(7500, () => { this.creditsReady = true; });
         }
 
         /* =================================================================

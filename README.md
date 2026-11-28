@@ -6,7 +6,9 @@ Plataformero atmosférico en blanco y negro hecho con **Phaser 4**, desarrollado
 
 **Música:** *Redecorate - Stems Shutter*, versión hecha por **Nic Stonewood** (YouTube) a partir de los stems de *Redecorate* de Twenty One Pilots. Todos los derechos de la canción pertenecen a sus autores; se usa sin fines comerciales en un proyecto académico.
 
-🎮 **Jugar:** https://2026b-sof-jueg-gr1.github.io/proano-zambrano-isaac-joshua-gr1/
+🎮 **Jugar:** https://2026b-sof-jueg-gr1.github.io/proano-zambrano-isaac-joshua-gr1/ (landing page con el botón JUGAR)
+
+📄 **Taller T.05** (logline, resonancia ludonarrativa, clasificación, muro de honor, itch.io y CI/CD): [TALLER-05.md](TALLER-05.md)
 
 ---
 
@@ -27,7 +29,8 @@ El estilo visual está inspirado en los plataformeros de silueta en blanco y neg
 | Abrir, tomar, salir (en la habitación del final) | ↑, W o Espacio | botón ↑ |
 | Silenciar | M | — |
 | Volumen (música, ambiente, efectos) | V | icono ♪ |
-| Adelantar los pensamientos del inicio | cualquier tecla | toque |
+| Pantalla completa | F | — |
+| Adelantar los pensamientos del inicio y los créditos | cualquier tecla | toque |
 
 ## Aspectos técnicos
 
@@ -43,7 +46,10 @@ El estilo visual está inspirado en los plataformeros de silueta en blanco y neg
 ## Estructura
 
 ```
-├── index.html              → redirige a mi-primer-juego/
+├── index.html              → landing page (GitHub Pages): dibuja su fondo con art.js
+├── TALLER-05.md            → misiones del taller T.05
+├── .github/workflows/
+│   └── publicar-itch.yml   → CI/CD: verifica el juego y lo publica en itch.io con Butler
 ├── HISTORIA.md             → documento de historia y diseño narrativo
 └── mi-primer-juego/
     ├── index.html          → carga Phaser y los scripts
@@ -66,4 +72,6 @@ Para pruebas, la URL acepta dos parámetros:
 
 ## Despliegue
 
-GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+- **GitHub Pages:** **Settings → Pages → Deploy from a branch → `main` / `(root)`**. Publica la landing (`index.html`) y el juego.
+- **itch.io:** el workflow [`publicar-itch.yml`](.github/workflows/publicar-itch.yml) verifica el código en cada push a `main` y sube `mi-primer-juego/` con Butler. Necesita el secret `BUTLER_API_KEY` y las variables `ITCH_USER` e `ITCH_GAME` (pasos en [TALLER-05.md](TALLER-05.md#-misión-4--su-hogar-indie-itchio)).
+- Al cambiar el juego, sube el número `?v=` de los scripts en `mi-primer-juego/index.html` (y el de `art.js` en `index.html`).
