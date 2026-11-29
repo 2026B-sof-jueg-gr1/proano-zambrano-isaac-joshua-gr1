@@ -93,7 +93,7 @@ body.saliendo #velo { opacity: 1; }
   color: #f4f4f1; text-shadow: var(--halo);
 }
 
-/* ---------- el botón JUGAR: la luz del palo ---------- */
+/* ---------- el botón JUGAR: la luz del objeto ---------- */
 .jugar {
   position: relative; display: inline-flex; flex-direction: column; align-items: center;
   margin-top: clamp(26px, 5vh, 46px); padding: 18px clamp(40px, 7vw, 86px) 16px;
@@ -102,7 +102,7 @@ body.saliendo #velo { opacity: 1; }
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   transition: color .5s ease, background .6s ease, box-shadow .8s ease, border-color .6s;
 }
-.jugar::before {                       /* el resplandor que respira, como el palo en la niebla */
+.jugar::before {                       /* el resplandor que respira, como el objeto en la niebla */
   content: ""; position: absolute; inset: -60% -35%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 255, 255, .38), rgba(255, 255, 255, .1) 55%, transparent 75%);
   animation: respira 3.4s ease-in-out infinite, falla 9s steps(1) infinite;
@@ -355,10 +355,10 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
 
     <div class="cabecera-filas" aria-hidden="true"><span>Mecánica</span><span>Lo que pasa en el juego</span><span>Lo que se aprende</span></div>
     <div class="filas">
-      <div class="fila humo"><h4>Caer no es perder</h4><p>No hay vidas ni «game over». Al caer, la luz del palo te levanta en el último lugar donde lo clavaste.</p><p class="aprende">Equivocarse es parte del camino.</p></div>
+      <div class="fila humo"><h4>Caer no es perder</h4><p>No hay vidas ni «game over». Al caer, la luz del objeto te levanta en el último lugar donde lo clavaste.</p><p class="aprende">Equivocarse es parte del camino.</p></div>
       <div class="fila humo"><h4>La roca</h4><p>Te persigue cuesta abajo. Si la esquivas a tiempo, cae al foso y se convierte en el puente para seguir.</p><p class="aprende">La ansiedad, atravesada, también puede ser camino.</p></div>
       <div class="fila humo"><h4>La araña</h4><p>Los que se quedaron quietos cuelgan envueltos en capullos. Si te atrapa, solo sales forcejeando.</p><p class="aprende">El aislamiento se rompe moviéndose, no esperando.</p></div>
-      <div class="fila humo"><h4>Los recuerdos</h4><p>Despiertan al pasar con el palo, pero solo se cuentan enteros si te detienes a escucharlos.</p><p class="aprende">Seguir adelante con lo que nos dejaron quienes ya no están.</p></div>
+      <div class="fila humo"><h4>Los recuerdos</h4><p>Despiertan al pasar con el objeto, pero solo se cuentan enteros si te detienes a escucharlos.</p><p class="aprende">Seguir adelante con lo que nos dejaron quienes ya no están.</p></div>
       <div class="fila humo"><h4>La música</h4><p>La canción nunca se apaga: suena lejana, como desde otra habitación, o clara, según lo cerca que estés de la realidad.</p><p class="aprende">Notar cuándo uno se está alejando.</p></div>
       <div class="fila humo"><h4>El ciclo</h4><p>Correr te devuelve al inicio. Solo quedarte quieto en la luz rompe la muralla.</p><p class="aprende">Aceptar en vez de huir.</p></div>
     </div>
@@ -371,8 +371,8 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
     <p class="lead humo">Una habitación de noche, un bosque que es una mente, una araña, la niebla, un ciclo y, al final, la luz. Todo en blanco y negro, sin una sola palabra de más.</p>
 
     <div class="dioramas">
-      <figure class="diorama humo"><canvas data-diorama="palo" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>El palo</h3><p>No es un bastón comprado: es una rama del camino. Lo único que brilla en el bosque, te alumbra la niebla y te levanta cuando caes.</p></figcaption></figure>
-      <figure class="diorama humo d1"><canvas data-diorama="moras" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las moras</h3><p>Zarzas de recuerdos. Al pasar con el palo, cada una cuenta un fragmento de las caminatas que ya no volverán.</p></figcaption></figure>
+      <figure class="diorama humo"><canvas data-diorama="objeto" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>El objeto</h3><p>No es un bastón comprado: lo encontró en el camino. Lo único que brilla en el bosque, te alumbra la niebla y te levanta cuando caes.</p></figcaption></figure>
+      <figure class="diorama humo d1"><canvas data-diorama="moras" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las moras</h3><p>Zarzas de recuerdos. Al pasar con el objeto, cada una cuenta un fragmento de las caminatas que ya no volverán.</p></figcaption></figure>
       <figure class="diorama humo d2"><canvas data-diorama="trampa" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las trampas</h3><p>Pensamientos que aparecen de golpe y te atrapan cuando no miras.</p></figcaption></figure>
       <figure class="diorama humo"><canvas data-diorama="maza" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>Las mazas</h3><p>Pensamientos que van y vuelven, siempre con el mismo ritmo. Hay que aprender su compás para pasar.</p></figcaption></figure>
       <figure class="diorama humo d1"><canvas data-diorama="roca" width="360" height="210" aria-hidden="true"></canvas><figcaption><h3>La roca</h3><p>La ansiedad que te persigue cuesta abajo… y que, si la esquivas, se vuelve puente.</p></figcaption></figure>
@@ -418,7 +418,7 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
       </div>
       <div>
         <h3>Clasificación T: «Tierno, pero Tenso»</h3>
-        <p>Apto para cualquier humano que alguna vez se quedó mirando el techo a las tres de la mañana. Contiene trampas para osos sin un solo oso, una araña con serios problemas de apego, raíces que no respetan el espacio personal y una cantidad emocionalmente peligrosa de moras. Ningún niño resulta herido: cuando cae, la luz del palo lo vuelve a levantar.</p>
+        <p>Apto para cualquier humano que alguna vez se quedó mirando el techo a las tres de la mañana. Contiene trampas para osos sin un solo oso, una araña con serios problemas de apego, raíces que no respetan el espacio personal y una cantidad emocionalmente peligrosa de moras. Ningún niño resulta herido: cuando cae, la luz del objeto lo vuelve a levantar.</p>
         <ul class="chips" aria-label="Descriptores de contenido">
           <li>peligro de fantasía leve</li><li>sin sangre</li><li>temas de duelo y salud mental</li>
           <li>parpadeo suave de proyector</li><li>sin compras ni anuncios</li><li>sin datos personales</li>
@@ -453,7 +453,7 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
       <article class="placa humo"><span class="rol">Soundtrack</span><h3 class="nombre">«Redecorate»</h3><p>Twenty One Pilots. Versión <i>Stems Shutter</i> de Nic Stonewood (YouTube).</p><span class="licencia cerrada">© sus autores · uso académico sin fines de lucro</span></article>
       <article class="placa humo d1"><span class="rol">Arte y sonido</span><h3 class="nombre">Isaac Proaño</h3><p>Cada árbol, cada trampa y cada ráfaga de viento, generados por código con Canvas 2D y Web Audio API.</p><span class="licencia">Original</span></article>
       <article class="placa humo d2"><span class="rol">Inspiración</span><h3 class="nombre"><i>LIMBO</i> · Twenty One Pilots</h3><p>Playdead, por enseñar cuánto se puede contar con una silueta. Twenty One Pilots, por las canciones que inspiraron los temas.</p><span class="licencia cerrada">Solo como referencia</span></article>
-      <div class="dedicatoria humo"><canvas id="palo-dedicatoria" width="52" height="200" aria-hidden="true"></canvas><p>para mi abuelo</p></div>
+      <div class="dedicatoria humo"><canvas id="objeto-dedicatoria" width="52" height="200" aria-hidden="true"></canvas><p>para mi abuelo</p></div>
     </div>
   </section>
 
@@ -568,7 +568,7 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
       g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(img, -img.width * ox * s, -img.height * oy * s, img.width * s, img.height * s); g.restore();
     };
     const glow = (x, y, s, a) => { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; at(tex.glow, x, y, s, 0, 0.5, 0.5); g.restore(); };
-    if (kind === 'palo') { glow(W / 2, gy - 60, 1.3, 0.55); at(tex.cane, W / 2, gy + 4, 0.75, -0.08, 24 / 52, 196 / 200); }
+    if (kind === 'objeto') { glow(W / 2, gy - 60, 1.3, 0.55); at(tex.cane, W / 2, gy + 4, 0.75, -0.08, 24 / 52, 196 / 200); }
     if (kind === 'moras') at(ART.bramble(300, 150, 9, 40), W / 2, gy + 6, 0.8);
     if (kind === 'trampa') at(ART.trap(false), W / 2, gy + 10, 1.3);
     if (kind === 'maza') {
@@ -584,8 +584,8 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
   }
   document.querySelectorAll('canvas[data-diorama]').forEach(c => diorama(c, c.dataset.diorama));
   diorama(document.getElementById('d-ciclo'), 'sombra');
-  (function () {                                   // el palo de la dedicatoria
-    const c = document.getElementById('palo-dedicatoria'); c.getContext('2d').drawImage(tex.cane, 0, 0);
+  (function () {                                   // el objeto de la dedicatoria
+    const c = document.getElementById('objeto-dedicatoria'); c.getContext('2d').drawImage(tex.cane, 0, 0);
   })();
 
   /* ---------- la escena del fondo ---------- */
@@ -643,7 +643,7 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
     });
     ctx.globalCompositeOperation = 'source-over';
 
-    // suelo y el palo, clavado y brillando
+    // suelo y el objeto, clavado y brillando
     const viewW = W / scale, left = (VW - viewW) / 2;
     tile(tex.ground, camX, 0, 1);
     const sx = left + viewW * (W < 700 ? 0.84 : 0.85), wx = sx + camX, gy = groundY(wx);
@@ -669,7 +669,7 @@ a:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
     tile(tex.fg, camX * 1.35, VH - 330, 0.95);
     ctx.globalAlpha = 1; ctx.drawImage(tex.vignette, 0, 0, VW, VH);
 
-    // la niebla oscura: solo se ve lo que alumbra la luz (el cursor o el palo)
+    // la niebla oscura: solo se ve lo que alumbra la luz (el cursor o el objeto)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (dark > 0.01) {
       const recent = t - mouse.last < 4 || reduce;
