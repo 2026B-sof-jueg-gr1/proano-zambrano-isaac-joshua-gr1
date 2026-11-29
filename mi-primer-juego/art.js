@@ -731,8 +731,50 @@
         return c;
     }
 
+    /* ---------- la cerca rota (recuerdo vivido): postes torcidos y un travesaño caído ---------- */
+    const FENCE = { w: 280, h: 140 };
+    function fence() {
+        const S = 2, [c, g] = canvas(FENCE.w * S, FENCE.h * S), r = rng(31);
+        g.scale(S, S); g.fillStyle = '#050505'; g.strokeStyle = '#050505'; g.lineCap = 'round';
+        const by = FENCE.h - 4, posts = [30, 105, 182, 252];
+        const tops = posts.map((x, i) => {
+            const lean = (r() - 0.5) * 0.16 + (i === 2 ? 0.14 : 0), hgt = 92 + r() * 26;
+            const tx = x + Math.sin(lean) * hgt, ty = by - Math.cos(lean) * hgt;
+            g.lineWidth = 8 + r() * 3; g.beginPath(); g.moveTo(x, by + 2); g.lineTo(tx, ty); g.stroke();
+            g.beginPath(); g.moveTo(tx - 5, ty + 2); g.lineTo(tx, ty - 6); g.lineTo(tx + 5, ty + 2); g.fill();   // punta astillada
+            return [tx, ty];
+        });
+        const at = (i, k) => [lerpN(posts[i], tops[i][0], k), lerpN(by, tops[i][1], k)];
+        g.lineWidth = 6;
+        const rail = (a, b) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+        rail(at(0, 0.78), at(1, 0.8)); rail(at(0, 0.4), at(1, 0.42));            // tramo entero
+        rail(at(1, 0.8), [148, by - 46]);                                         // travesaño roto que cuelga
+        rail(at(2, 0.36), at(3, 0.4)); rail(at(2, 0.8), [214, by - 70]);         // el otro lado, medio caído
+        rail([120, by - 3], [176, by - 12]);                                      // un tablón en el suelo
+        // hierba alrededor de los postes
+        for (let x = 0; x < FENCE.w; x += 3) {
+            const bh = 3 + r() * 10;
+            g.beginPath(); g.moveTo(x - 1.5, by + 4); g.lineTo(x + (r() - 0.5) * 5, by - bh); g.lineTo(x + 1.5, by + 4); g.fill();
+        }
+        return c;
+    }
+
+    /* ---------- la luz del pasado: bordes blancos y suaves, como una foto sobreexpuesta ---------- */
+    function memoryLight(w, h) {
+        const [c, g] = canvas(w, h);
+        g.translate(w / 2, h * 0.46); g.scale(1, h / w * 1.3);
+        const R = w * 0.62;
+        const rg = g.createRadialGradient(0, 0, R * 0.3, 0, 0, R);
+        rg.addColorStop(0, 'rgba(250,250,246,0)');
+        rg.addColorStop(0.55, 'rgba(250,250,246,0.32)');
+        rg.addColorStop(1, 'rgba(250,250,246,0.92)');
+        g.fillStyle = rg; g.fillRect(-w, -h * 2, w * 2, h * 4);
+        return c;
+    }
+
     window.ART = {
         rng, sky, forestLayer, fog, lightRay, glow, grain, foreground, vignette, crate, trap, mace, boulder, dot, shard, levelChunks,
-        ROOM, BED, CANE, roomBg, roomBed, cane, bramble, darkness, shade, shadowKid, CURTAIN, curtainPanel, MOTHER, mother
+        ROOM, BED, CANE, roomBg, roomBed, cane, bramble, darkness, shade, shadowKid, CURTAIN, curtainPanel, MOTHER, mother,
+        FENCE, fence, memoryLight
     };
 })();

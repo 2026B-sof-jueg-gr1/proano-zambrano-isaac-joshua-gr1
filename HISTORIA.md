@@ -44,6 +44,8 @@ El hilo de *Redecorate* atraviesa todo: el niño empieza preguntándose si deber
 - **Nadie se pierde un texto por ir rápido.** Cuando un recuerdo despierta, se queda en pantalla el tiempo de leerlo (`READ_BASE` + `READ_PER_CHAR` por letra) y, si el jugador sigue caminando, se desliza hasta el borde de la pantalla en vez de quedarse atrás.
 - **Se puede leer al propio ritmo.** Cada línea llega como humo que se condensa (`SMOKE_REVEAL`); la primera pulsación la completa al instante y la siguiente pasa de página. En la habitación funciona igual con cualquier tecla.
 - **Un recuerdo a la vez.** Si despierta otro, el anterior se aparta. Al volver a uno ya leído, se ve su última página, tenue, como un eco. Las zarzas con algo por contar siguen brillando un poco.
+- **Recuerdos vividos.** Algunos objetos del bosque brillan muy poco; junto a ellos aparece *E · recordar* (en el celular, el botón **«…»**). Al interactuar, el bosque se funde en blanco y se abre una escena corta del pasado (escena `Recuerdo`, datos en `VIGNETTES`): más luz que el presente, el niño más pequeño y el abuelo como una silueta alta con lo suyo en la mano, sin palabras. El jugador mueve al niño; no hay peligros y se puede salir con **Esc**. Si se pasa de largo sin vivirlo, ese recuerdo se cuenta con palabras.
+- **En el celular** aparece un botón **«…»** encima del salto cuando hay algo que recordar o una página más.
 - **Pensamientos que nacen de lo que hace el jugador** (`THOUGHTS`, una sola vez cada uno): al levantarse después de la primera caída, y al escapar del capullo de la araña.
 - **El recuento:** los créditos dicen cuántos recuerdos volviste a vivir completos.
 - **Sonido:** cada recuerdo despierta con un acorde que se abre despacio (`SFX.memory`; en los oscuros, un acorde menor con un crujido) y cada página llega con un soplo de viento (`SFX.memoryPage`).
@@ -74,7 +76,8 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 | Al recogerlo (x 650) | Lo reconocería en cualquier parte… → Él nunca quiso un bastón de verdad. / El bosque siempre le prestaba uno. → Y yo buscaba el mío, más pequeño… / para que nuestros pasos sonaran igual. |
 | Zarza, zona de la caja | Los domingos tenían otro olor. → Había días de muchas voces, / de risas que se adelantaban por el sendero… → …y días de solo dos pares de pasos, / y un silencio que no hacía falta llenar. |
 | Zarza, antes del estanque | Él nunca tenía prisa. → Yo aprendí a ir a su ritmo… / o eso me gusta creer. |
-| Justo antes de la roca | Recuerdo una cerca… o algo parecido. → Una voz a lo lejos… / y de pronto los dos corriendo, sin mirar atrás. *(y la roca empieza a perseguirlo: el jugador huye de verdad)* |
+| **La cerca (recuerdo vivido)**, justo antes de la roca | Caminan por el bosque; él delante, el niño detrás con el suyo. Cruzan una cerca rota. Una voz a lo lejos… y corren. Al volver, el niño sigue corriendo y la roca cae detrás de él: *Sin mirar atrás…* |
+| Si se pasa de largo la cerca | Recuerdo una cerca… o algo parecido. → Una voz a lo lejos… / y de pronto los dos corriendo, sin mirar atrás. *(y la roca empieza a perseguirlo: el jugador huye de verdad)* |
 | El árbol de moras, después de la roca (la música se abre) | Caímos los dos. No recuerdo bien cómo. → Sí recuerdo su risa… / y que después me reí yo. → Y un árbol enorme, lleno de moras. / Ninguno de los dos tuvo prisa por volver. |
 
 ### Acto II · La araña: alejarse

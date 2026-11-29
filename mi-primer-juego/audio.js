@@ -460,6 +460,14 @@
             this._tone({ freq: 440, dur: 2.8, gain: 0.016, attack: 0.9, wet: 1 });
             this._tone({ freq: 659, dur: 2.8, gain: 0.009, attack: 1.2, wet: 1, when: 0.25 });
         },
+        /** Una voz a lo lejos (recuerdo de la cerca): se oye que alguien llama, pero no se entiende qué dice. */
+        distantCall() {
+            [0, 0.62].forEach((w, i) => {
+                this._tone({ freq: 340 - i * 30, to: 255 - i * 25, dur: 0.5, type: 'sawtooth', gain: 0.012, attack: 0.05, wet: 1, when: w });
+                this._tone({ freq: 680 - i * 60, to: 520 - i * 50, dur: 0.45, type: 'triangle', gain: 0.008, attack: 0.05, wet: 1, when: w });
+                this._noise({ dur: 0.42, type: 'bandpass', freq: 950, q: 3, gain: 0.03, attack: 0.05, wet: 1, when: w });
+            });
+        },
         /** Pasar a la siguiente parte del recuerdo: como una ráfaga suave de viento. */
         memoryPage() {
             this._noise({ dur: 0.45, type: 'bandpass', freq: 1700, q: 0.9, gain: 0.022, attack: 0.12, sweepTo: 800, wet: 0.6 });

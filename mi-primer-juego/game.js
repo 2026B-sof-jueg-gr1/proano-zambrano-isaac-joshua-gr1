@@ -138,8 +138,9 @@
             { x: 4540, y: 560, bush: 'small', pages: [
                 'Él nunca tenía prisa.',
                 'Yo aprendí a ir a su ritmo…\no eso me gusta creer.'] },
-            // justo antes de la roca: cruzaron más allá… y la roca te hace correr
-            { x: 5190, y: 560, pages: [
+            // justo antes de la roca: la cerca (recuerdo vivido). Si se pasa de largo sin vivirlo,
+            // se cuenta con estas palabras; si se vive, cuenta como recuerdo completo.
+            { x: 5190, y: 560, vignette: 'cerca', pages: [
                 'Recuerdo una cerca… o algo parecido.',
                 'Una voz a lo lejos…\ny de pronto los dos corriendo, sin mirar atrás.'] },
             { x: 6330, y: 560, bush: 'big', music: true, pages: [
@@ -168,6 +169,8 @@
                 'Hay cosas que nunca alcancé a decirle…',
                 '…pero todavía puedo caminar por los dos.'] }
         ],
+        // Recuerdos vividos: objetos del bosque que abren una escena corta del pasado (ver VIGNETTES)
+        vignettes: [{ key: 'cerca', x: 5255, y: 560 }],
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
         // Última línea, sobre la pantalla blanca del final, antes de los créditos
@@ -213,6 +216,7 @@
     // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez.
     const THOUGHTS = {
         respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
+        cerca:   'Sin mirar atrás…',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
 
@@ -402,6 +406,7 @@
             add('darkness', ART.darkness(1280, 720, 150));
             add('shadeBlob', ART.shade(128));
             add('shadowKid', ART.shadowKid());
+            add('fence', ART.fence());
             ART.levelChunks(LEVEL, 1024).forEach((ch, i) => add('chunk' + i, ch.canvas));
         }
 
@@ -574,6 +579,15 @@
                     this.touchUI.push(c, t);
                 };
                 mk(110, VIEW_H - 100, '←'); mk(250, VIEW_H - 100, '→'); mk(VIEW_W - 120, VIEW_H - 100, '↑');
+                // botón «…» para seguir recordando: encima del salto, solo aparece cuando hay un recuerdo que continuar
+                const bx = VIEW_W - 120, by = VIEW_H - 250;
+                const bc = this.add.circle(bx, by, 44, 0xffffff, 0.1).setScrollFactor(0).setDepth(50)
+                    .setStrokeStyle(2, 0xffffff, 0.5).setAlpha(0).setInteractive();
+                const bt = this.add.text(bx, by - 8, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#ffffff' })
+                    .setOrigin(0.5).setScrollFactor(0).setDepth(51).setAlpha(0);
+                bc.on('pointerdown', () => { if (this.actBtnOn && !this.panelOpen) this.memoryAction(); });
+                this.actBtn = { c: bc, t: bt, x: bx, y: by, r: 60 };
+                this.touchUI.push(bc, bt);
                 this.touchUI.forEach(o => o.setVisible(false));
             }
         }
@@ -585,6 +599,8 @@
                 if (!p.isDown) return;
                 const x = p.x, y = p.y;                     // coordenadas de pantalla del juego
                 if (y < VIEW_H * 0.45) return;
+                const B = this.actBtn;                      // el botón «…» no hace saltar
+                if (B && this.actBtnOn && Math.hypot(x - B.x, y - B.y) < B.r) return;
                 if (x < 180) t.left = true;
                 else if (x < 360) t.right = true;
                 else if (x > VIEW_W - 300) t.jump = true;
@@ -850,6 +866,14 @@
                 o.txt = this.smokeText(m.x, m.y - 190, m.pages[0], { fontSize: '30px' }).setAlpha(0);
                 return o;
             });
+            // objetos que abren un recuerdo vivido: brillan muy poco hasta que se viven
+            this.vignettes = (L.vignettes || []).map(v => ({
+                ...v, lived: false,
+                img: this.add.image(v.x, v.y + 6, 'fence').setOrigin(0.5, 1).setScale(0.5).setDepth(9.5),
+                glow: this.add.image(v.x, v.y - 40, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.6).setScale(1.3).setAlpha(0),
+                intro: VIGNETTES[v.key].intro ? this.smokeText(v.x, v.y - 225, VIGNETTES[v.key].intro, { fontSize: '30px' }).setAlpha(0) : null
+            }));
+            this.nearVignette = null;
             this.thoughts = [];              // pensamientos que nacen de lo que hace el jugador
             this.activeMem = null;           // el recuerdo que se está leyendo (solo uno a la vez)
             this.saidThought = {};
@@ -859,7 +883,8 @@
                 fontFamily: serif, fontStyle: 'italic', fontSize: '19px', color: '#f0f0f0',
                 stroke: 'rgba(0,0,0,0.85)', strokeThickness: 4
             }).setOrigin(0.5).setDepth(14.72).setAlpha(0).setLetterSpacing(1);
-            this.memPromptTxt = this.isTouch ? 'toca arriba  ·  seguir recordando' : 'E  ·  seguir recordando';
+            // el texto del indicador se elige al mostrarlo: aquí todavía no se sabe si la pantalla es táctil
+            this.memPromptTxt = () => this.isTouch ? 'toca  …  para seguir recordando' : 'E  ·  seguir recordando';
             this.musicSwell = 0;
         }
 
@@ -873,6 +898,39 @@
             m.pin = this.readTime(m.pages[i]);
             m.still = 0;
             if (i > 0) SFX.memoryPage();
+        }
+
+        /** Entrar en un recuerdo vivido: el bosque se funde en blanco y se pausa. */
+        startVignette(v) {
+            this.state = 'memory';
+            this.nearVignette = null;
+            this.player.body.setVelocity(0, 0);
+            this.touchUI.forEach(o => o.setVisible(false));
+            SFX.memory(false);
+            const cam = this.cameras.main;
+            cam.fadeOut(900, 246, 246, 242);
+            cam.once('camerafadeoutcomplete', () => {
+                this.scene.pause();
+                this.scene.launch('Recuerdo', { key: v.key, isTouch: this.isTouch, onEnd: ran => this.endVignette(v, ran) });
+            });
+        }
+
+        /** Volver del recuerdo. Si se salió corriendo, el niño sigue corriendo en el bosque (y la roca cae detrás). */
+        endVignette(v, ran) {
+            this.scene.resume();
+            v.lived = true;
+            const m = this.memories.find(o => o.vignette === v.key);
+            if (m) { m.seen = true; m.read = true; }
+            const b = this.player.body;
+            b.reset(v.x + (ran ? 60 : 0), v.y - 31);
+            if (ran) { b.setVelocityX(P.speed); this.facing = 1; }
+            this.scarf.forEach(s => { s.x = s.px = b.center.x; s.y = s.py = b.center.y - 20; });
+            this.state = 'play';
+            this.touchUI.forEach(o => o.setVisible(true));
+            const cam = this.cameras.main;
+            cam.resetFX();
+            cam.fadeIn(ran ? 500 : 1100, 246, 246, 242);
+            if (ran) this.thought(v.key);
         }
 
         /** Un pensamiento que nace de una acción (levantarse, salir del capullo…). Una sola vez cada uno. */
@@ -894,6 +952,7 @@
          * Devuelve true si había un recuerdo que atender.
          */
         memoryAction() {
+            if (this.nearVignette && this.state === 'play') { this.startVignette(this.nearVignette); return true; }
             const m = this.activeMem;
             if (!m || m.vis < 0.2 || !(this.state === 'play' || this.state === 'ending')) return false;
             if (!m.txt.revealed) { m.txt.complete(); return true; }
@@ -965,8 +1024,21 @@
             }
 
             // un recuerdo despierta al pasar cerca con el palo en la mano
+            // objetos que abren un recuerdo: cerca de ellos aparece «E · recordar»
+            this.nearVignette = null;
+            for (const v of this.vignettes) {
+                v.glow.setAlpha(v.lived ? 0 : (0.16 + 0.08 * Math.sin(this.t * 2)) * (this.hasStick ? 1 : 0.4));
+                if (!v.lived && this.state === 'play' && this.hasStick && this.onGround && Math.abs(px - v.x) < 75) this.nearVignette = v;
+                if (v.intro) {                       // la invitación aparece al acercarse, antes de poder recordar
+                    const show = !v.lived && this.state === 'play' && this.hasStick && Math.abs(px - v.x) < 230;
+                    v.intro.setAlpha(lerp(v.intro.alpha, show ? 0.88 : 0, 1 - Math.exp(-dt * (show ? 2.5 : 6))));
+                }
+            }
             for (const m of this.memories) {
-                if (m.seen || !alive || !this.hasStick || Math.abs(px - m.x) >= 150) continue;
+                if (m.vignette) {                    // se vive en su objeto; las palabras, solo si se pasó de largo
+                    const v = this.vignettes.find(o => o.key === m.vignette);
+                    if (m.seen || !v || v.lived || !alive || !this.hasStick || px < v.x + 80) continue;
+                } else if (m.seen || !alive || !this.hasStick || Math.abs(px - m.x) >= 150) continue;
                 m.seen = true;
                 this.memShow(m, 0);
                 if (this.activeMem && this.activeMem !== m) this.activeMem.pin = 0;
@@ -986,6 +1058,8 @@
                 let best = 270;
                 for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && d < best) { best = d; act = m; } }
             }
+            // cerca de un objeto que abre un recuerdo, los demás textos se apartan
+            if (act && !act.thought && this.vignettes.some(v => !v.lived && v.intro && Math.abs(px - v.x) < 230)) act = null;
             this.activeMem = act;
 
             const canRead = alive && this.state !== 'credits';
@@ -999,12 +1073,25 @@
 
             // el indicador discreto, debajo del texto, cuando queda más por recordar
             const p = this.memPrompt;
-            const showP = !!act && canRead && act.vis > 0.35 && act.txt.revealed && act.page < act.pages.length - 1;
-            if (showP) {
-                p.setText(this.memPromptTxt)
+            const nv = this.nearVignette;
+            const showP = !!nv || (!!act && canRead && act.vis > 0.35 && act.txt.revealed && act.page < act.pages.length - 1);
+            if (nv) p.setText(this.isTouch ? 'toca  …  para recordar' : 'E  ·  recordar').setPosition(nv.x, nv.y - 180);
+            else if (showP) {
+                p.setText(this.memPromptTxt())
                     .setPosition(act.tx, act.txt.y + act.txt.lines.length * act.txt.lineH / 2 + 30);
             }
             p.setAlpha(lerp(p.alpha, showP ? 0.5 + 0.18 * Math.sin(this.t * 2.4) : 0, 1 - Math.exp(-dt * 8)));
+
+            // en el celular, el botón «…» aparece mientras haya algo que completar o una página más
+            const B = this.actBtn;
+            if (B) {
+                const on = !!nv || (!!act && canRead && act.vis > 0.35 && (!act.txt.revealed || act.page < act.pages.length - 1));
+                this.actBtnOn = on;
+                const a = lerp(B.c.alpha, on ? 1 : 0, 1 - Math.exp(-dt * 8));
+                const pulse = on ? 1 + 0.06 * Math.sin(this.t * 3) : 1;
+                B.c.setAlpha(a); B.t.setAlpha(a * 0.9);
+                if (B.c.baseS === undefined) B.c.setScale(pulse);  // sin zoom del epílogo, respira un poco
+            }
         }
 
         /** Un recuerdo o pensamiento: tiempo de lectura, página siguiente, posición en pantalla y opacidad. */
@@ -2833,6 +2920,225 @@
     }
 
     /* =====================================================================
+     * 7. RECUERDOS VIVIDOS (escena «Recuerdo»)
+     *   Escenas cortas del pasado que se abren desde un objeto del bosque.
+     *   Más luz que el presente (bordes blancos, como una foto sobreexpuesta),
+     *   el niño más pequeño y el abuelo como una silueta alta con lo suyo en
+     *   la mano. Sin palabras: la escena cuenta la historia sola.
+     *   El bosque se pausa mientras tanto y, al terminar, se vuelve al mismo lugar.
+     *   Cada recuerdo se describe en VIGNETTES (posiciones y ritmo).
+     * ===================================================================== */
+    const MEM_GROUND = 600;
+    const VIGNETTES = {
+        // La cerca: caminan, cruzan una cerca rota, alguien llama a lo lejos… y corren.
+        // Al salir, el niño sigue corriendo en el bosque y la roca cae detrás de él.
+        cerca: {
+            width: 2400, kidX: 200, oldX: 400, fenceX: 960,
+            walk: 112, kidWalk: 170, kidRun: 300, oldRun: 315,
+            voiceAt: 1380,          // el abuelo se detiene aquí (ya pasaron la cerca)
+            runFor: 760,            // lo que hay que correr hasta que todo se funde en blanco
+            // Textos: nunca detienen el juego. Aparecen y se desvanecen solos, como pensamientos.
+            intro: 'Había una cerca por aquí…',                 // en el bosque, junto a la cerca, antes de entrar
+            lines: {
+                start: 'Él siempre sabía por dónde ir…',       // al empezar a caminar
+                fence: '…o eso creía yo.',                      // al cruzar la cerca rota
+                voice: 'Una voz, a lo lejos.',                  // cuando alguien llama
+                run:   'Y de pronto, los dos corriendo.'        // al echar a correr
+            }
+            // al volver al bosque, corriendo: THOUGHTS.cerca
+        }
+    };
+
+    class Recuerdo extends Phaser.Scene {
+        constructor() { super('Recuerdo'); }
+
+        init(data) { this.key = data.key; this.isTouch = !!data.isTouch; this.onEnd = data.onEnd; }
+
+        preload() {
+            const T = this.textures;
+            if (!T.exists('memGround')) T.addCanvas('memGround', ART.forestLayer({ w: 2048, h: VIEW_H, shade: '#060606', count: 0, minW: 1, maxW: 1, groundY: MEM_GROUND, seed: 5 }));
+            if (!T.exists('memLight')) T.addCanvas('memLight', ART.memoryLight(VIEW_W, VIEW_H));
+        }
+
+        create() {
+            const V = this.V = VIGNETTES[this.key];
+            this.t = 0; this.done = false; this.phase = 'walk'; this.phaseT = 0; this.idleT = 0;
+            this.smokes = []; this.said = {};
+            this.kid = { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1 };     // y fija: la cámara solo lo sigue en horizontal
+            this.old = { x: V.oldX, vx: 0, phase: 0, facing: 1 };
+            const cam = this.cameras.main;
+            cam.setBounds(0, 0, V.width, VIEW_H);
+            cam.startFollow(this.kid, true, 0.06, 0.06, -170, 0);
+            cam.setBackgroundColor('#ffffff');
+            try { const cm = cam.filters.internal.addColorMatrix().colorMatrix; cm.grayscale(1); cm.brightness(1.12, true); cm.contrast(-0.12, true); }
+            catch (e) { /* sin filtros: se ve igual, solo menos luminoso */ }
+
+            // el mismo bosque, pero más claro y lejano
+            this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0);
+            this.layers = [['forest1', 0.12, 0.7, 0], ['fog1', 0.18, 1, 6], ['forest2', 0.28, 0.75, 0], ['fog2', 0.4, 1, 10],
+                           ['forest3', 0.52, 0.8, 0], ['fog3', 0.66, 0.9, 14], ['forest4', 0.78, 0.85, 0]]
+                .map(([k, f, a, d]) => { const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d; return ts; });
+            this.add.tileSprite(0, 0, V.width, VIEW_H, 'memGround').setOrigin(0);
+            if (V.fenceX) this.add.image(V.fenceX, MEM_GROUND + 6, 'fence').setOrigin(0.5, 1).setScale(0.5);
+            this.g = this.add.graphics();
+            this.fgLayer = this.add.tileSprite(0, VIEW_H - 300, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setAlpha(0.55);
+            this.add.image(0, 0, 'memLight').setOrigin(0).setScrollFactor(0);
+            this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setAlpha(0.045);
+            this.hint = this.add.text(0, 0, '→', { fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: '34px', color: '#1a1a1a' })
+                .setOrigin(0.5).setAlpha(0);
+            this.white = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0xf6f6f2).setOrigin(0).setScrollFactor(0).setAlpha(1);
+            this.tweens.add({ targets: this.white, alpha: 0, duration: 1400, ease: 'Sine.easeOut' });
+
+            // salir del recuerdo cuando se quiera
+            const serif = '"Cormorant Garamond", Georgia, serif';
+            const skip = this.add.text(VIEW_W - 28, 26, this.isTouch ? 'salir del recuerdo' : 'Esc  ·  salir del recuerdo', {
+                fontFamily: serif, fontStyle: 'italic', fontSize: '18px', color: '#2a2a2a'
+            }).setOrigin(1, 0).setScrollFactor(0).setAlpha(0.5).setInteractive({ useHandCursor: true });
+            skip.on('pointerdown', () => this.finish());
+            this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D' });
+            this.input.keyboard.on('keydown-ESC', () => this.finish());
+            this.input.addPointer(2);
+            if (this.isTouch) {
+                const mk = (x, label) => {
+                    this.add.circle(x, VIEW_H - 100, 58, 0x000000, 0.06).setScrollFactor(0).setStrokeStyle(2, 0x000000, 0.25);
+                    this.add.text(x, VIEW_H - 100, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#111' }).setOrigin(0.5).setAlpha(0.45).setScrollFactor(0);
+                };
+                mk(110, '←'); mk(250, '→');
+            }
+
+            // la música se abre: el pasado suena más cerca
+            SFX.setMusic(0.8, 6000, 1.2);
+            this.time.delayedCall(1300, () => this.say('start'));
+        }
+
+        /** Un pensamiento del niño que pasa por la escena: se condensa, se queda un momento y se va. No detiene nada. */
+        say(key) {
+            const text = this.V.lines && this.V.lines[key];
+            if (!text || this.said[key] || this.done) return;
+            this.said[key] = true;
+            if (this.line) { const old = this.line; this.tweens.killTweensOf(old); this.tweens.add({ targets: old, alpha: 0, duration: 400, onComplete: () => old.destroy() }); }
+            const t = this.line = new SmokeText(this, VIEW_W / 2, 190, text, { fontSize: '30px', dark: true }).setScrollFactor(0).setDepth(20).setAlpha(0);
+            const hold = 1800 + text.length * 45;
+            this.tweens.add({ targets: t, alpha: 0.9, duration: 700 });
+            this.tweens.add({ targets: t, alpha: 0, duration: 900, delay: 700 + hold, onComplete: () => { t.destroy(); if (this.line === t) this.line = null; } });
+        }
+
+        readDir() {
+            const k = this.keys;
+            let l = k.left.isDown || k.a.isDown, r = k.right.isDown || k.d.isDown;
+            if (this.isTouch) this.input.manager.pointers.forEach(p => {
+                if (!p.isDown || p.y < VIEW_H * 0.45) return;
+                if (p.x < 180) l = true; else if (p.x < 360) r = true;
+            });
+            return (r ? 1 : 0) - (l ? 1 : 0);
+        }
+
+        update(time, delta) {
+            const dt = Math.min(delta / 1000, 1 / 30), V = this.V, kid = this.kid, old = this.old;
+            this.t += dt; this.phaseT += dt;
+
+            /* ---- el niño: lo mueve el jugador (sin saltos ni peligros) ---- */
+            const dir = this.done ? 0 : this.readDir();
+            if (V.fenceX && kid.x > V.fenceX + 20) this.say('fence');
+            const maxV = this.phase === 'run' ? V.kidRun : V.kidWalk;
+            kid.vx += (dir * maxV - kid.vx) * (1 - Math.exp(-dt * 9));
+            kid.x = clamp(kid.x + kid.vx * dt, 60, V.width - 60);
+            kid.x = Math.min(kid.x, old.x - (this.phase === 'run' ? 70 : 36));   // siempre detrás de él
+            if (Math.abs(kid.vx) > 8) kid.facing = Math.sign(kid.vx);
+            this.idleT = dir ? 0 : this.idleT + dt;
+            this.stepWalker(kid, dt, true);
+
+            /* ---- el abuelo y el guion ---- */
+            const gap = old.x - kid.x;
+            if (this.phase === 'walk') {
+                const wait = gap > 250;                                           // si el niño se queda atrás, lo espera
+                old.vx += ((wait ? 0 : V.walk) - old.vx) * (1 - Math.exp(-dt * 4));
+                old.facing = wait && this.phaseT > 1 ? -1 : 1;
+                if (old.x >= V.voiceAt && kid.x > V.fenceX + 140) this.setPhase('voice');
+            } else if (this.phase === 'voice') {
+                old.vx *= Math.exp(-dt * 6);
+                if (this.phaseT > 0.4 && !this.called1) { this.called1 = true; SFX.distantCall(); }
+                if (this.phaseT > 0.9) this.say('voice');
+                if (this.phaseT > 1.2) old.facing = -1;                          // se vuelve hacia la voz
+                if (this.phaseT > 2.0 && !this.called2) { this.called2 = true; SFX.distantCall(); this.cameras.main.shake(260, 0.003); }
+                if (this.phaseT > 2.6) { this.setPhase('run'); this.runFrom = kid.x; old.facing = 1; SFX.memoryPage(); this.say('run'); }
+            } else if (this.phase === 'run') {
+                const wait = gap > 320;
+                old.vx += ((wait ? 120 : V.oldRun) - old.vx) * (1 - Math.exp(-dt * 5));
+                SFX.setMusic(0.95, 12000, 0.8);
+                const k = clamp((kid.x - this.runFrom) / V.runFor, 0, 1);
+                if (!this.done) this.white.setAlpha(k * k * 0.85);
+                if (k >= 1) this.finish();
+            }
+            old.x += old.vx * dt;
+            this.stepWalker(old, dt, false);
+
+            /* ---- pista discreta si el jugador no se mueve ---- */
+            const showHint = !this.done && this.idleT > (this.phase === 'run' ? 1.2 : 3) && this.phase !== 'voice';
+            this.hint.setPosition(kid.x + 70, MEM_GROUND - 120 + Math.sin(this.t * 3) * 4)
+                .setAlpha(lerp(this.hint.alpha, showHint ? 0.55 : 0, 1 - Math.exp(-dt * 4)));
+
+            /* ---- dibujo ---- */
+            const g = this.g; g.clear();
+            this.drawWalker(g, old, 136, true);
+            this.drawWalker(g, kid, 74, false);
+            const sx = this.cameras.main.scrollX;
+            for (const l of this.layers) l.tilePositionX = sx * l.f + this.t * l.drift;
+            this.fgLayer.tilePositionX = sx * 1.35;
+            this.grain.tilePositionX = Math.random() * 256; this.grain.tilePositionY = Math.random() * 256;
+            const sm = this.smokes; let live = 0;
+            for (let i = 0; i < sm.length; i++) if (!sm[i].dead) sm[live++] = sm[i];
+            sm.length = live;
+            for (let i = 0; i < live; i++) sm[i].draw(this.t);
+        }
+
+        setPhase(p) { this.phase = p; this.phaseT = 0; }
+
+        /** Avanza el ciclo del paso; el niño hace sonar sus pasos. */
+        stepWalker(w, dt, steps) {
+            const before = Math.floor(w.phase / Math.PI);
+            w.phase += Math.abs(w.vx) * dt * (steps ? 0.075 : 0.05);
+            if (steps && Math.abs(w.vx) > 30 && Math.floor(w.phase / Math.PI) !== before) SFX.step();
+        }
+
+        /** Una silueta que camina: piernas y brazos que se balancean, el torso inclinado y lo que lleva en la mano. */
+        drawWalker(g, w, H, old) {
+            const C = 0x050505, f = w.facing, y = MEM_GROUND + 2;
+            const run = clamp(Math.abs(w.vx) / (old ? 315 : 300), 0, 1), moving = clamp(Math.abs(w.vx) / 40, 0, 1);
+            const amp = (0.22 + 0.42 * run) * moving, s = Math.sin(w.phase) * amp;
+            const legL = H * 0.46, bodyL = H * 0.32, headR = H * (old ? 0.08 : 0.1), lw = H * (old ? 0.075 : 0.085);
+            const bob = Math.abs(Math.sin(w.phase)) * H * 0.02 * moving;
+            const hx = w.x, hy = y - legL * Math.cos(amp * 0.6) - bob;
+            const lean = (old ? 0.22 : 0.04) + run * 0.22;
+            const nx = hx + Math.sin(lean) * bodyL * f, ny = hy - Math.cos(lean) * bodyL;
+            g.lineStyle(lw, C, 1);
+            for (const a of [s, -s]) g.lineBetween(hx, hy, hx + Math.sin(a) * legL * f, hy + Math.cos(a) * legL);   // piernas
+            g.lineStyle(lw * 1.5, C, 1); g.lineBetween(hx, hy, nx, ny);                                            // torso
+            g.fillStyle(C, 1); g.fillCircle(nx + f * headR * 0.5, ny - headR * 1.05, headR);                       // cabeza
+            if (old) g.fillRect(nx + f * headR * 0.5 - headR * 1.3, ny - headR * 1.9, headR * 2.6, headR * 0.55); // gorra
+            const armL = H * 0.27;
+            g.lineStyle(lw * 0.85, C, 1);
+            g.lineBetween(nx, ny + 3, nx - Math.sin(s * 1.2) * armL * f, ny + 3 + Math.cos(s * 1.2) * armL);       // brazo de atrás
+            // el brazo de delante lleva lo suyo, apoyado en el suelo
+            const hxF = nx + f * armL * (0.55 + run * 0.15), hyF = ny + armL * 0.75;
+            g.lineBetween(nx, ny + 3, hxF, hyF);
+            g.lineStyle(old ? 4.5 : 3.2, C, 1);
+            g.lineBetween(hxF - f * 2, hyF - H * 0.08, hxF + f * H * (0.05 + Math.sin(w.phase) * 0.04 * moving), y);
+        }
+
+        /** Todo se funde en blanco y se vuelve al bosque. */
+        finish() {
+            if (this.done) return;
+            this.done = true;
+            this.tweens.killTweensOf(this.white);
+            this.tweens.add({
+                targets: this.white, alpha: 1, duration: this.phase === 'run' ? 350 : 900, ease: 'Sine.easeIn',
+                onComplete: () => { const cb = this.onEnd, ran = this.phase === 'run'; this.scene.stop(); if (cb) cb(ran); }
+            });
+        }
+    }
+
+    /* =====================================================================
      * ARRANQUE
      * ===================================================================== */
     function start() {
@@ -2848,7 +3154,7 @@
             audio: { noAudio: true },           // usamos nuestro propio sintetizador (audio.js)
             input: { activePointers: 3 },
             fps: { target: 60 },
-            scene: [Umbral]
+            scene: [Umbral, Recuerdo]
         });
     }
 
