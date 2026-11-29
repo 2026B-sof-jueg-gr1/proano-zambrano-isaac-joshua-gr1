@@ -154,7 +154,7 @@
                 'Aquí el bosque se cierra.',
                 'Hay quien se queda quieto tanto tiempo…\nque termina envuelto en lo que piensa.'] },
             // pasado el capullo, justo antes de la niebla: los días que se llenan y el lugar que él guardaba
-            { x: 8520, y: 560, pages: [
+            { x: 8520, y: 560, vignette: 'luego', pages: [
                 'Después, los días empezaron a llenarse.',
                 'Siempre había algo urgente,\nalgo que no podía esperar.',
                 'Él sí podía esperar.\nEso pensé.',
@@ -175,7 +175,8 @@
         //   top: altura de la invitación sobre el suelo · bush: el objeto es la zarza que ya está en el bosque
         vignettes: [{ key: 'tronco', x: 1320, y: 560, top: 200, img: 'log' }, { key: 'cerca', x: 5255, y: 560, top: 225 },
                     { key: 'moras', x: 6330, y: 560, top: 290, bush: true },
-                    { key: 'huellas', x: 10330, y: 560, top: 200, img: 'prints', light: true }],   // light: brilla en la oscuridad
+                    { key: 'huellas', x: 10330, y: 560, top: 200, img: 'prints', light: true },
+                    { key: 'luego', x: 8440, y: 560, top: 190, img: 'phone', buzz: true }],   // buzz: vibra y zumba al acercarse   // light: brilla en la oscuridad
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
         // Última línea, sobre la pantalla blanca del final, antes de los créditos
@@ -229,6 +230,7 @@
         tronco:  'Desde entonces, nunca volví a caminar con las manos vacías.',
         cerca:   'Sin mirar atrás…',
         huellas: 'Todavía lo llevo conmigo.',
+        luego:   'Hay «luegos» que ya no llegan.',
         moras:   'Hay tardes que todavía saben a algo.',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
@@ -423,6 +425,7 @@
             add('fence', ART.fence());
             add('log', ART.log());
             add('prints', ART.prints());
+            add('phone', ART.phone());
             ART.levelChunks(LEVEL, 1024).forEach((ch, i) => add('chunk' + i, ch.canvas));
         }
 
@@ -885,10 +888,10 @@
             // objetos que abren un recuerdo vivido: brillan muy poco hasta que se viven
             this.vignettes = (L.vignettes || []).map(v => ({
                 ...v, lived: false,
-                img: v.bush ? null : this.add.image(v.x, v.y + (v.light ? -2 : 6), v.img || 'fence').setOrigin(0.5, 1).setScale(v.light ? 0.75 : 0.5)
-                    .setDepth(v.light ? 16.5 : 9.5).setBlendMode(v.light ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL),   // las huellas, sobre la hierba y la oscuridad
-                glow: this.add.image(v.x, v.y - (v.bush ? 70 : v.light ? 10 : 40), 'glow').setBlendMode(Phaser.BlendModes.ADD)
-                    .setDepth(v.light ? 16.4 : 9.6).setScale(v.bush ? 2.2 : v.light ? 1.6 : 1.3, v.light ? 0.6 : (v.bush ? 2.2 : 1.3)).setAlpha(0),
+                img: v.bush ? null : this.add.image(v.x, v.y + (v.light || v.buzz ? -2 : 6), v.img || 'fence').setOrigin(0.5, 1).setScale(v.light ? 0.75 : v.buzz ? 0.9 : 0.5)
+                    .setDepth(v.light || v.buzz ? 16.5 : 9.5).setBlendMode(v.light ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL),   // las huellas, sobre la hierba y la oscuridad
+                glow: this.add.image(v.x, v.y - (v.bush ? 70 : v.light || v.buzz ? 10 : 40), 'glow').setBlendMode(Phaser.BlendModes.ADD)
+                    .setDepth(v.light || v.buzz ? 16.4 : 9.6).setScale(v.bush ? 2.2 : v.light || v.buzz ? 1.6 : 1.3, v.light || v.buzz ? 0.6 : (v.bush ? 2.2 : 1.3)).setAlpha(0),
                 intro: VIGNETTES[v.key].intro ? this.smokeText(v.x, v.y - v.top, VIGNETTES[v.key].intro, { fontSize: '30px' }).setAlpha(0) : null
             }));
             this.nearVignette = null;
@@ -1069,6 +1072,12 @@
             this.nearVignette = null;
             for (const v of this.vignettes) {
                 v.glow.setAlpha(v.lived ? 0 : (0.16 + 0.08 * Math.sin(this.t * 2)) * (this.hasStick ? 1 : 0.4));
+                if (v.buzz && !v.lived && v.img) {                // vibra a ratos, como si alguien llamara
+                    const d = Math.abs(px - v.x), on = d < 500 && (this.t % 3.2) < 1.1;
+                    v.img.x = v.x + (on ? Math.sin(this.t * 70) * 1.5 : 0);
+                    if (on && !v.buzzing && this.state === 'play') SFX.buzz(clamp(1 - d / 500, 0.2, 1));
+                    v.buzzing = on;
+                }
                 if (!v.lived && this.state === 'play' && this.hasStick && this.onGround && Math.abs(px - v.x) < 75) this.nearVignette = v;
                 if (v.intro) {                       // la invitación aparece al acercarse, antes de poder recordar
                     const show = !v.lived && this.state === 'play' && this.hasStick && Math.abs(px - v.x) < 230;
@@ -3079,6 +3088,21 @@
                 end:   'Nunca supe cuál había sido\nnuestra última caminata.'
             }
             // al volver al bosque: THOUGHTS.huellas
+        },
+        // Luego: los días que se llenan. No es en el bosque, sino en su cuarto: algo vibra sobre el escritorio
+        // y la única respuesta posible es «luego». Pasan los días por la ventana. Hasta que deja de sonar.
+        luego: {
+            room: true, width: 1280, kidX: 585, oldX: -400, kidH: 150,
+            deskX: 455, buzzes: 4, autoAfter: 7,     // si no se contesta en ese tiempo, se pierde sola
+            intro: 'Esa luz… todos los domingos.',
+            lines: {
+                start: 'Después, los días empezaron a llenarse.',
+                l1:    'Siempre había algo urgente,\nalgo que no podía esperar.',
+                l2:    'El próximo domingo, seguro.',
+                l3:    'Él sí podía esperar.\nEso pensé.',
+                end:   'Y un día dejó de sonar.'
+            }
+            // al volver al bosque: THOUGHTS.luego
         }
     };
 
@@ -3107,12 +3131,23 @@
             try { const cm = cam.filters.internal.addColorMatrix().colorMatrix; cm.grayscale(1); cm.brightness(1.12, true); cm.contrast(-0.12, true); }
             catch (e) { /* sin filtros: se ve igual, solo menos luminoso */ }
 
-            // el mismo bosque, pero más claro y lejano
-            this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0);
-            this.layers = [['forest1', 0.12, 0.7, 0], ['fog1', 0.18, 1, 6], ['forest2', 0.28, 0.75, 0], ['fog2', 0.4, 1, 10],
-                           ['forest3', 0.52, 0.8, 0], ['fog3', 0.66, 0.9, 14], ['forest4', 0.78, 0.85, 0]]
-                .map(([k, f, a, d]) => { const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d; return ts; });
-            this.add.tileSprite(0, 0, V.width, VIEW_H, 'memGround').setOrigin(0);
+            if (V.room) {                             // su cuarto, de noche: la misma habitación del principio
+                const R = ART.ROOM, sc = 0.6;
+                this.add.image(VIEW_W / 2, MEM_GROUND, 'roomBg').setScale(sc).setOrigin(R.ox / R.w, (R.oy + R.floor) / R.h);
+                this.add.rectangle(0, MEM_GROUND + 2, VIEW_W, VIEW_H, 0x0a0a0a).setOrigin(0);
+                // la ventana: por ella pasan los días
+                this.winX = VIEW_W / 2 - 200 * sc * 2; this.winY = MEM_GROUND - 250;
+                this.winLight = this.add.image(this.winX, this.winY, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(2.6).setAlpha(0.15);
+                this.dayShade = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setAlpha(0.18);
+                this.layers = [];
+            } else {
+                // el mismo bosque, pero más claro y lejano
+                this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0);
+                this.layers = [['forest1', 0.12, 0.7, 0], ['fog1', 0.18, 1, 6], ['forest2', 0.28, 0.75, 0], ['fog2', 0.4, 1, 10],
+                               ['forest3', 0.52, 0.8, 0], ['fog3', 0.66, 0.9, 14], ['forest4', 0.78, 0.85, 0]]
+                    .map(([k, f, a, d]) => { const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d; return ts; });
+                this.add.tileSprite(0, 0, V.width, VIEW_H, 'memGround').setOrigin(0);
+            }
             if (V.fenceX) this.add.image(V.fenceX, MEM_GROUND + 6, 'fence').setOrigin(0.5, 1).setScale(0.5);
             if (V.treeX) {                            // el árbol de moras: la zarza grande, enorme a ojos de un niño
                 this.treeGlow = this.add.image(V.treeX, MEM_GROUND - 140, 'glow').setScale(3.2).setAlpha(0.35);
@@ -3130,13 +3165,14 @@
             // luz suave detrás del niño cuando hay algo oscuro detrás (para que no se pierda)
             this.kidLight = this.add.image(0, 0, 'glow').setScale(0.9, 1.15).setAlpha(0);
             this.g = this.add.graphics();
-            this.fgLayer = this.add.tileSprite(0, VIEW_H - 300, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setAlpha(0.55);
+            this.fgLayer = this.add.tileSprite(0, VIEW_H - 300, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setAlpha(V.room ? 0 : 0.55);
             this.add.image(0, 0, 'memLight').setOrigin(0).setScrollFactor(0);
             this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setAlpha(0.045);
             const serif = '"Cormorant Garamond", Georgia, serif';
             this.hint = this.add.text(0, 0, '→', { fontFamily: serif, fontSize: '34px', color: '#1a1a1a' }).setOrigin(0.5).setAlpha(0);
-            this.actPrompt = this.add.text(0, 0, '', { fontFamily: serif, fontStyle: 'italic', fontSize: '20px', color: '#151515' }).setOrigin(0.5).setAlpha(0);
+            this.actPrompt = this.add.text(0, 0, '', { fontFamily: serif, fontStyle: 'italic', fontSize: '22px', color: '#0a0a0a', stroke: 'rgba(255,255,255,0.55)', strokeThickness: 3 }).setOrigin(0.5).setAlpha(0);
             this.berries = [];                        // moras que vuelan del árbol a la mano
+            if (V.room) this.phoneGlow = this.add.image(V.deskX - 20, MEM_GROUND - 66, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(0.9, 0.6).setAlpha(0);
             this.white = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0xf6f6f2).setOrigin(0).setScrollFactor(0).setAlpha(1);
             this.tweens.add({ targets: this.white, alpha: 0, duration: 1400, ease: 'Sine.easeOut' });
 
@@ -3230,8 +3266,8 @@
             this.hint.setPosition(kid.x + 70, MEM_GROUND - 120 + Math.sin(this.t * 3) * 4)
                 .setAlpha(lerp(this.hint.alpha, showHint ? 0.55 : 0, this.ease(dt, 4)));
             const showAct = this.canAct && !this.done;
-            if (showAct) this.actPrompt.setText(this.isTouch ? 'toca  …  para ' + this.actLabel : 'E  ·  ' + this.actLabel);
-            this.actPrompt.setPosition(this.actX || kid.x, MEM_GROUND - 330)
+            if (showAct) this.actPrompt.setText(this.isTouch ? (this.actTouch || 'toca  …  para ' + this.actLabel) : 'E  ·  ' + this.actLabel);
+            this.actPrompt.setPosition(this.actX || kid.x, this.actY || MEM_GROUND - 330)
                 .setAlpha(lerp(this.actPrompt.alpha, showAct ? 0.55 + 0.15 * Math.sin(this.t * 2.4) : 0, this.ease(dt, 6)));
             if (this.actBtn) { const a = lerp(this.actBtn.alpha, showAct ? 1 : 0, this.ease(dt, 8)); this.actBtn.setAlpha(a); this.actBtnT.setAlpha(a * 0.8); }
 
@@ -3244,7 +3280,8 @@
             const go = this.gOld || g;
             if (go !== g) { go.clear(); go.setAlpha(this.oldAlpha == null ? 1 : this.oldAlpha); }
             if (!old.gone) this.drawWalker(go, old, 136, true);
-            this.drawWalker(g, kid, 74, false);
+            if (this.V.room) this.drawDesk(g);
+            this.drawWalker(g, kid, this.V.kidH || 74, false);
             if (this.stickX && !this.stickTaken) {                          // lo que llevaba en la mano, en el suelo
                 g.lineStyle(4.5, 0x050505, 1); g.lineBetween(this.stickX - 34, MEM_GROUND - 1, this.stickX + 36, MEM_GROUND - 7);
             }
@@ -3472,6 +3509,58 @@
             }
         }
 
+        /* ------------------------------------------------------------------
+         * Guion: luego (los días que se llenan)
+         *   El niño, ya más grande, inclinado sobre el escritorio. Algo vibra.
+         *   La única respuesta es «luego». Pasan los días por la ventana.
+         *   Después del último «luego», ya no vuelve a sonar.
+         * ------------------------------------------------------------------ */
+        start_luego() {
+            const kid = this.kid;
+            this.setPhase('work'); this.control = false; this.behind = -9999; this.hintAfter = 99;
+            kid.stick = false; kid.facing = -1; kid.torsoA = 0.32; this.old.gone = true;
+            this.buzzN = 0; this.cameras.main.stopFollow(); this.cameras.main.setScroll(0, 0);
+            this.time.delayedCall(1000, () => this.say('start'));
+        }
+
+        script_luego(dt) {
+            const V = this.V, kid = this.kid, P = this.phase, T = this.phaseT;
+            kid.vx = 0; kid.bounce = Math.abs(Math.sin(this.t * 2.2)) * 0.8;     // escribe, inclinado
+            this.phoneOn = P === 'buzz';
+            if (P === 'work') {
+                if (T > (this.buzzN === 0 ? 3.2 : 1.6)) { this.setPhase('buzz'); this.buzzN++; this.nextBuzz = 0; }
+            } else if (P === 'buzz') {                                         // vibra: la única respuesta es «luego»
+                this.nextBuzz -= dt;
+                if (this.nextBuzz <= 0) { SFX.buzz(); this.nextBuzz = 1.1; }
+                this.canAct = T > 0.5; this.actLabel = 'luego'; this.actTouch = 'toca  …  ·  luego'; this.actX = kid.x + 150; this.actY = MEM_GROUND - 230;   // sobre la pared clara
+                if (T > V.autoAfter) this.act();                               // si no se contesta, también se pierde
+            } else if (P === 'days') {                                         // pasan los días por la ventana
+                const day = 0.5 + 0.5 * Math.sin(T * 7.5);
+                this.winLight.setAlpha(0.1 + day * 0.55); this.dayShade.setAlpha(0.32 - day * 0.24);
+                if (Math.floor(T * 2.4) !== this.lastTick) { this.lastTick = Math.floor(T * 2.4); SFX.clock(this.lastTick % 2 === 1); }
+                if (T > 2.3) { this.winLight.setAlpha(0.15); this.dayShade.setAlpha(0.18); this.setPhase('work'); }
+            } else if (P === 'silence') {                                      // ya no vuelve a sonar
+                this.dayShade.setAlpha(lerp(this.dayShade.alpha, 0.4, this.ease(dt, 0.6)));
+                kid.torsoA = lerp(kid.torsoA, 0, this.ease(dt, 1.2)); kid.facing = -1;
+                if (T > 2.6) this.say('end');
+                if (T > 7) this.finish(false, 2800);
+            }
+            this.phoneGlow.setAlpha(lerp(this.phoneGlow.alpha, this.phoneOn ? 0.65 + 0.25 * Math.sin(this.t * 18) : 0, this.ease(dt, 8)));
+        }
+
+        /** El escritorio bajo la ventana, papeles y lo que vibra encima. */
+        drawDesk(g) {
+            const x = this.V.deskX, y = MEM_GROUND + 2, C = 0x080808;
+            g.fillStyle(C, 1);
+            g.fillRect(x - 90, y - 62, 190, 9);                                // tablero
+            g.fillRect(x - 84, y - 54, 7, 54); g.fillRect(x + 86, y - 54, 7, 54);   // patas
+            g.fillRect(x + 20, y - 76, 46, 14); g.fillRect(x + 26, y - 84, 36, 8);  // libros apilados
+            g.lineStyle(2, C, 1); g.lineBetween(x - 70, y - 64, x - 40, y - 66); g.lineBetween(x - 66, y - 67, x - 34, y - 68);   // papeles
+            const j = this.phoneOn ? Math.sin(this.t * 70) * 1.6 : 0;          // tiembla al vibrar
+            g.fillStyle(0x050505, 1); g.fillRect(x - 32 + j, y - 70, 24, 8);
+            if (this.phoneOn) { g.fillStyle(0xf2f2ee, 0.9); g.fillRect(x - 30 + j, y - 69, 20, 5); }
+        }
+
         /** Interactuar dentro del recuerdo: recoger una mora, o buscar el palo propio. */
         act() {
             if (this.key === 'moras') {
@@ -3481,6 +3570,13 @@
                 this.berries.push({ x: this.V.treeX + (Math.random() - 0.5) * 120, y: MEM_GROUND - 120 - Math.random() * 90, t: 0 });
                 if (this.treeGlow) this.treeGlow.setAlpha(0.6);
                 this.kid.facing = Math.sign(this.V.treeX - this.kid.x) || 1;
+            } else if (this.key === 'luego') {
+                if (this.phase !== 'buzz') return;
+                this.canAct = false;
+                const n = this.buzzN;
+                if (n >= this.V.buzzes) { this.setPhase('silence'); return; }
+                this.say('l' + n);
+                this.setPhase('days'); this.lastTick = -1;
             } else if (this.key === 'huellas') {
                 if (this.kid.stick || this.kidPick !== null || !this.stickX) return;
                 this.kidPick = 0; this.control = false; this.kid.vx = 0; this.canAct = false;

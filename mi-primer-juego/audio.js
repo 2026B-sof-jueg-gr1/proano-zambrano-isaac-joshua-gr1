@@ -476,6 +476,13 @@
             this._tone({ freq: f, dur: 1.4, gain: 0.02, attack: 0.01, wet: 0.9 });
             this._tone({ freq: f * 2, dur: 0.8, gain: 0.006, attack: 0.01, wet: 0.9 });
         },
+        /** Algo que vibra (recuerdo de «luego»): dos zumbidos cortos y sordos. k: volumen (lejos → bajo). */
+        buzz(k = 1) {
+            [0, 0.2].forEach(w => {
+                this._tone({ freq: 148, dur: 0.16, type: 'square', gain: 0.012 * k, attack: 0.01, wet: 0.15, when: w });
+                this._noise({ dur: 0.15, type: 'bandpass', freq: 210, q: 5, gain: 0.05 * k, attack: 0.01, wet: 0.1, when: w });
+            });
+        },
         /** Pasar a la siguiente parte del recuerdo: como una ráfaga suave de viento. */
         memoryPage() {
             this._noise({ dur: 0.45, type: 'bandpass', freq: 1700, q: 0.9, gain: 0.022, attack: 0.12, sweepTo: 800, wet: 0.6 });

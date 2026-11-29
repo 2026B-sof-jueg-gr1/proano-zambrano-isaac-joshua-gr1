@@ -796,6 +796,17 @@
         return withBlur(c, 0.8);
     }
 
+    /* ---------- algo que vibra en el suelo, con la pantalla encendida (recuerdo de «luego») ---------- */
+    function phone() {
+        const S = 2, W = 60, H = 22, [c, g] = canvas(W * S, H * S);
+        g.scale(S, S);
+        g.fillStyle = '#060606'; g.beginPath(); g.moveTo(10, H - 2); g.lineTo(50, H - 6); g.lineTo(52, H - 12); g.lineTo(12, H - 8); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(236,236,230,0.95)'; g.beginPath(); g.moveTo(14, H - 5); g.lineTo(47, H - 8.5); g.lineTo(48.5, H - 10.5); g.lineTo(15.5, H - 7.5); g.closePath(); g.fill();
+        g.fillStyle = '#050505';
+        for (let x = 0; x < W; x += 3) { g.beginPath(); g.moveTo(x - 1.5, H + 2); g.lineTo(x + 1, H - 3 - (x * 7 % 5)); g.lineTo(x + 1.5, H + 2); g.fill(); }
+        return c;
+    }
+
     /* ---------- la luz del pasado: bordes blancos y suaves, como una foto sobreexpuesta ---------- */
     function memoryLight(w, h) {
         const [c, g] = canvas(w, h);
@@ -812,6 +823,6 @@
     window.ART = {
         rng, sky, forestLayer, fog, lightRay, glow, grain, foreground, vignette, crate, trap, mace, boulder, dot, shard, levelChunks,
         ROOM, BED, CANE, roomBg, roomBed, cane, bramble, darkness, shade, shadowKid, CURTAIN, curtainPanel, MOTHER, mother,
-        FENCE, fence, memoryLight, log, prints
+        FENCE, fence, memoryLight, log, prints, phone
     };
 })();

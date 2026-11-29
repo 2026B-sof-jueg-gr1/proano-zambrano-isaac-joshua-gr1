@@ -92,7 +92,8 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 |---|---|
 | Entrada al bosque de la araña (oscuro), x 6760, antes de que ataque | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
 | Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / quieto, como todo en mi habitación. |
-| Después de la araña, justo antes de la niebla (x 8520) | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. → Él me guardaba un lugar a su lado… / y yo seguía diciendo: «pronto». |
+| **Luego (recuerdo vivido)**, x 8440, después de la araña | En el suelo, una luz pequeña vibra y zumba: *Esa luz… todos los domingos.* El recuerdo es en su cuarto, de noche: el niño, ya más grande, inclinado sobre el escritorio bajo la ventana. *Después, los días empezaron a llenarse.* Algo vibra sobre el escritorio y la única respuesta posible es *luego* (si no se contesta, se pierde sola). Pasan los días por la ventana. *Siempre había algo urgente, / algo que no podía esperar.* → *El próximo domingo, seguro.* → *Él sí podía esperar. / Eso pensé.* Después del último «luego» ya no vuelve a sonar: *Y un día dejó de sonar.* Al volver: *Hay «luegos» que ya no llegan.* |
+| Si se pasa de largo la luz que vibra (x 8520) | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. → Él me guardaba un lugar a su lado… / y yo seguía diciendo: «pronto». |
 
 ### Acto III · La niebla: lo que no se dijo (x 8 700 – 10 950)
 Todo queda a oscuras; solo se ve el círculo de luz de la rama. Trampas, fosos y raíces con espinas. Los recuerdos llegan borrosos y se enfocan al acercarse:
