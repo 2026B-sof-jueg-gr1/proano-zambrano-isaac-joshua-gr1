@@ -143,7 +143,7 @@
             { x: 5190, y: 560, vignette: 'cerca', pages: [
                 'Recuerdo una cerca… o algo parecido.',
                 'Una voz a lo lejos…\ny de pronto los dos corriendo, sin mirar atrás.'] },
-            { x: 6330, y: 560, bush: 'big', music: true, pages: [
+            { x: 6330, y: 560, bush: 'big', music: true, vignette: 'moras', pages: [
                 'Caímos los dos. No recuerdo bien cómo.',
                 'Sí recuerdo su risa…\ny que después me reí yo.',
                 'Y un árbol enorme, lleno de moras.\nNinguno de los dos tuvo prisa por volver.'] },
@@ -170,7 +170,8 @@
                 '…pero todavía puedo caminar por los dos.'] }
         ],
         // Recuerdos vividos: objetos del bosque que abren una escena corta del pasado (ver VIGNETTES)
-        vignettes: [{ key: 'cerca', x: 5255, y: 560 }],
+        //   top: altura de la invitación sobre el suelo · bush: el objeto es la zarza que ya está en el bosque
+        vignettes: [{ key: 'cerca', x: 5255, y: 560, top: 225 }, { key: 'moras', x: 6330, y: 560, top: 290, bush: true }],
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
         // Última línea, sobre la pantalla blanca del final, antes de los créditos
@@ -217,6 +218,7 @@
     const THOUGHTS = {
         respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
         cerca:   'Sin mirar atrás…',
+        moras:   'Hay tardes que todavía saben a algo.',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
 
@@ -869,9 +871,9 @@
             // objetos que abren un recuerdo vivido: brillan muy poco hasta que se viven
             this.vignettes = (L.vignettes || []).map(v => ({
                 ...v, lived: false,
-                img: this.add.image(v.x, v.y + 6, 'fence').setOrigin(0.5, 1).setScale(0.5).setDepth(9.5),
-                glow: this.add.image(v.x, v.y - 40, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.6).setScale(1.3).setAlpha(0),
-                intro: VIGNETTES[v.key].intro ? this.smokeText(v.x, v.y - 225, VIGNETTES[v.key].intro, { fontSize: '30px' }).setAlpha(0) : null
+                img: v.bush ? null : this.add.image(v.x, v.y + 6, 'fence').setOrigin(0.5, 1).setScale(0.5).setDepth(9.5),
+                glow: this.add.image(v.x, v.y - (v.bush ? 70 : 40), 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.6).setScale(v.bush ? 2.2 : 1.3).setAlpha(0),
+                intro: VIGNETTES[v.key].intro ? this.smokeText(v.x, v.y - v.top, VIGNETTES[v.key].intro, { fontSize: '30px' }).setAlpha(0) : null
             }));
             this.nearVignette = null;
             this.thoughts = [];              // pensamientos que nacen de lo que hace el jugador
@@ -920,7 +922,7 @@
             this.scene.resume();
             v.lived = true;
             const m = this.memories.find(o => o.vignette === v.key);
-            if (m) { m.seen = true; m.read = true; }
+            if (m) { m.seen = true; m.read = true; m.lived = true; }     // se vivió: su versión en texto ya no aparece
             const b = this.player.body;
             b.reset(v.x + (ran ? 60 : 0), v.y - 31);
             if (ran) { b.setVelocityX(P.speed); this.facing = 1; }
@@ -930,7 +932,7 @@
             const cam = this.cameras.main;
             cam.resetFX();
             cam.fadeIn(ran ? 500 : 1100, 246, 246, 242);
-            if (ran) this.thought(v.key);
+            if (THOUGHTS[v.key]) this.thought(v.key);
         }
 
         /** Un pensamiento que nace de una acción (levantarse, salir del capullo…). Una sola vez cada uno. */
@@ -1056,7 +1058,7 @@
             if (act && act.pin <= 0 && (act.thought || Math.abs(px - act.x) > 270)) act = null;
             if (!act) {
                 let best = 270;
-                for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && d < best) { best = d; act = m; } }
+                for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && !m.lived && d < best) { best = d; act = m; } }
             }
             // cerca de un objeto que abre un recuerdo, los demás textos se apartan
             if (act && !act.thought && this.vignettes.some(v => !v.lived && v.intro && Math.abs(px - v.x) < 230)) act = null;
@@ -1075,7 +1077,7 @@
             const p = this.memPrompt;
             const nv = this.nearVignette;
             const showP = !!nv || (!!act && canRead && act.vis > 0.35 && act.txt.revealed && act.page < act.pages.length - 1);
-            if (nv) p.setText(this.isTouch ? 'toca  …  para recordar' : 'E  ·  recordar').setPosition(nv.x, nv.y - 180);
+            if (nv) p.setText(this.isTouch ? 'toca  …  para recordar' : 'E  ·  recordar').setPosition(nv.x, nv.y - nv.top + 45);
             else if (showP) {
                 p.setText(this.memPromptTxt())
                     .setPosition(act.tx, act.txt.y + act.txt.lines.length * act.txt.lineH / 2 + 30);
@@ -2929,6 +2931,8 @@
      *   Cada recuerdo se describe en VIGNETTES (posiciones y ritmo).
      * ===================================================================== */
     const MEM_GROUND = 600;
+    // Cada recuerdo: tamaño de la escena, posiciones, ritmo y textos. El guion está en Recuerdo.script_<clave>.
+    // Los textos nunca detienen el juego: aparecen y se desvanecen solos, como pensamientos.
     const VIGNETTES = {
         // La cerca: caminan, cruzan una cerca rota, alguien llama a lo lejos… y corren.
         // Al salir, el niño sigue corriendo en el bosque y la roca cae detrás de él.
@@ -2937,7 +2941,6 @@
             walk: 112, kidWalk: 170, kidRun: 300, oldRun: 315,
             voiceAt: 1380,          // el abuelo se detiene aquí (ya pasaron la cerca)
             runFor: 760,            // lo que hay que correr hasta que todo se funde en blanco
-            // Textos: nunca detienen el juego. Aparecen y se desvanecen solos, como pensamientos.
             intro: 'Había una cerca por aquí…',                 // en el bosque, junto a la cerca, antes de entrar
             lines: {
                 start: 'Él siempre sabía por dónde ir…',       // al empezar a caminar
@@ -2946,6 +2949,23 @@
                 run:   'Y de pronto, los dos corriendo.'        // al echar a correr
             }
             // al volver al bosque, corriendo: THOUGHTS.cerca
+        },
+        // Las moras: siguen corriendo, tropiezan y caen. Silencio… y la risa (la música se abre).
+        // Al levantarse, el árbol de moras: el jugador recoge unas cuantas. Nadie tiene prisa por volver.
+        moras: {
+            width: 2300, kidX: 240, oldX: 330, treeX: 1300,
+            kidWalk: 165, runSpeed: 290, walk: 95,
+            fallAt: 640,            // aquí tropiezan
+            picks: 4,               // moras que se recogen antes de que todo se vuelva luz
+            intro: 'Este olor… lo conozco.',
+            lines: {
+                start: 'No sé quién tropezó primero.',
+                fall:  'Esperé el regaño…',
+                laugh: '…y llegó su risa. Y después la mía.',
+                tree:  'Y ahí estaba.',
+                end:   'Ninguno de los dos tuvo prisa por volver.'
+            }
+            // al volver al bosque: THOUGHTS.moras
         }
     };
 
@@ -2962,10 +2982,10 @@
 
         create() {
             const V = this.V = VIGNETTES[this.key];
-            this.t = 0; this.done = false; this.phase = 'walk'; this.phaseT = 0; this.idleT = 0;
-            this.smokes = []; this.said = {};
-            this.kid = { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1 };     // y fija: la cámara solo lo sigue en horizontal
-            this.old = { x: V.oldX, vx: 0, phase: 0, facing: 1 };
+            this.t = 0; this.done = false; this.phase = ''; this.phaseT = 0; this.idleT = 0;
+            this.smokes = []; this.said = {}; this.control = true; this.canAct = false; this.actLabel = '';
+            this.kid = { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1, rot: 0 };     // y fija: la cámara solo lo sigue en horizontal
+            this.old = { x: V.oldX, vx: 0, phase: 0, facing: 1, rot: 0 };
             const cam = this.cameras.main;
             cam.setBounds(0, 0, V.width, VIEW_H);
             cam.startFollow(this.kid, true, 0.06, 0.06, -170, 0);
@@ -2980,23 +3000,33 @@
                 .map(([k, f, a, d]) => { const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d; return ts; });
             this.add.tileSprite(0, 0, V.width, VIEW_H, 'memGround').setOrigin(0);
             if (V.fenceX) this.add.image(V.fenceX, MEM_GROUND + 6, 'fence').setOrigin(0.5, 1).setScale(0.5);
+            if (V.treeX) {                            // el árbol de moras: la zarza grande, enorme a ojos de un niño
+                this.treeGlow = this.add.image(V.treeX, MEM_GROUND - 140, 'glow').setScale(3.2).setAlpha(0.35);
+                // un poco gris, como más al fondo: así las siluetas negras se leen delante de él
+                this.add.image(V.treeX, MEM_GROUND + 10, 'brambleBig').setOrigin(0.5, 1).setScale(1.7).setAlpha(0.6);
+            }
+            // luz suave detrás del niño cuando hay algo oscuro detrás (para que no se pierda)
+            this.kidLight = this.add.image(0, 0, 'glow').setScale(0.9, 1.15).setAlpha(0);
             this.g = this.add.graphics();
             this.fgLayer = this.add.tileSprite(0, VIEW_H - 300, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setAlpha(0.55);
             this.add.image(0, 0, 'memLight').setOrigin(0).setScrollFactor(0);
             this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setAlpha(0.045);
-            this.hint = this.add.text(0, 0, '→', { fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: '34px', color: '#1a1a1a' })
-                .setOrigin(0.5).setAlpha(0);
+            const serif = '"Cormorant Garamond", Georgia, serif';
+            this.hint = this.add.text(0, 0, '→', { fontFamily: serif, fontSize: '34px', color: '#1a1a1a' }).setOrigin(0.5).setAlpha(0);
+            this.actPrompt = this.add.text(0, 0, '', { fontFamily: serif, fontStyle: 'italic', fontSize: '20px', color: '#151515' }).setOrigin(0.5).setAlpha(0);
+            this.berries = [];                        // moras que vuelan del árbol a la mano
             this.white = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0xf6f6f2).setOrigin(0).setScrollFactor(0).setAlpha(1);
             this.tweens.add({ targets: this.white, alpha: 0, duration: 1400, ease: 'Sine.easeOut' });
 
             // salir del recuerdo cuando se quiera
-            const serif = '"Cormorant Garamond", Georgia, serif';
             const skip = this.add.text(VIEW_W - 28, 26, this.isTouch ? 'salir del recuerdo' : 'Esc  ·  salir del recuerdo', {
                 fontFamily: serif, fontStyle: 'italic', fontSize: '18px', color: '#2a2a2a'
             }).setOrigin(1, 0).setScrollFactor(0).setAlpha(0.5).setInteractive({ useHandCursor: true });
-            skip.on('pointerdown', () => this.finish());
+            skip.on('pointerdown', () => this.finish(false));
             this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D' });
-            this.input.keyboard.on('keydown-ESC', () => this.finish());
+            this.input.keyboard.on('keydown-ESC', () => this.finish(false));
+            const act = () => { if (this.canAct && !this.done) this.act(); };
+            ['keydown-E', 'keydown-ENTER', 'keydown-SPACE', 'keydown-UP', 'keydown-W'].forEach(ev => this.input.keyboard.on(ev, act));
             this.input.addPointer(2);
             if (this.isTouch) {
                 const mk = (x, label) => {
@@ -3004,11 +3034,17 @@
                     this.add.text(x, VIEW_H - 100, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#111' }).setOrigin(0.5).setAlpha(0.45).setScrollFactor(0);
                 };
                 mk(110, '←'); mk(250, '→');
+                // «…» para interactuar dentro del recuerdo (recoger moras)
+                this.actBtn = this.add.circle(VIEW_W - 120, VIEW_H - 100, 50, 0x000000, 0.06).setScrollFactor(0)
+                    .setStrokeStyle(2, 0x000000, 0.4).setAlpha(0).setInteractive();
+                this.actBtnT = this.add.text(VIEW_W - 120, VIEW_H - 108, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#111' })
+                    .setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+                this.actBtn.on('pointerdown', act);
             }
 
             // la música se abre: el pasado suena más cerca
             SFX.setMusic(0.8, 6000, 1.2);
-            this.time.delayedCall(1300, () => this.say('start'));
+            this['start_' + this.key]();
         }
 
         /** Un pensamiento del niño que pasa por la escena: se condensa, se queda un momento y se va. No detiene nada. */
@@ -3033,55 +3069,53 @@
             return (r ? 1 : 0) - (l ? 1 : 0);
         }
 
+        setPhase(p) { this.phase = p; this.phaseT = 0; }
+        ease(dt, k) { return 1 - Math.exp(-dt * k); }
+
         update(time, delta) {
-            const dt = Math.min(delta / 1000, 1 / 30), V = this.V, kid = this.kid, old = this.old;
+            const dt = Math.min(delta / 1000, 1 / 30), kid = this.kid, old = this.old;
             this.t += dt; this.phaseT += dt;
 
-            /* ---- el niño: lo mueve el jugador (sin saltos ni peligros) ---- */
-            const dir = this.done ? 0 : this.readDir();
-            if (V.fenceX && kid.x > V.fenceX + 20) this.say('fence');
-            const maxV = this.phase === 'run' ? V.kidRun : V.kidWalk;
-            kid.vx += (dir * maxV - kid.vx) * (1 - Math.exp(-dt * 9));
-            kid.x = clamp(kid.x + kid.vx * dt, 60, V.width - 60);
-            kid.x = Math.min(kid.x, old.x - (this.phase === 'run' ? 70 : 36));   // siempre detrás de él
-            if (Math.abs(kid.vx) > 8) kid.facing = Math.sign(kid.vx);
-            this.idleT = dir ? 0 : this.idleT + dt;
-            this.stepWalker(kid, dt, true);
-
-            /* ---- el abuelo y el guion ---- */
-            const gap = old.x - kid.x;
-            if (this.phase === 'walk') {
-                const wait = gap > 250;                                           // si el niño se queda atrás, lo espera
-                old.vx += ((wait ? 0 : V.walk) - old.vx) * (1 - Math.exp(-dt * 4));
-                old.facing = wait && this.phaseT > 1 ? -1 : 1;
-                if (old.x >= V.voiceAt && kid.x > V.fenceX + 140) this.setPhase('voice');
-            } else if (this.phase === 'voice') {
-                old.vx *= Math.exp(-dt * 6);
-                if (this.phaseT > 0.4 && !this.called1) { this.called1 = true; SFX.distantCall(); }
-                if (this.phaseT > 0.9) this.say('voice');
-                if (this.phaseT > 1.2) old.facing = -1;                          // se vuelve hacia la voz
-                if (this.phaseT > 2.0 && !this.called2) { this.called2 = true; SFX.distantCall(); this.cameras.main.shake(260, 0.003); }
-                if (this.phaseT > 2.6) { this.setPhase('run'); this.runFrom = kid.x; old.facing = 1; SFX.memoryPage(); this.say('run'); }
-            } else if (this.phase === 'run') {
-                const wait = gap > 320;
-                old.vx += ((wait ? 120 : V.oldRun) - old.vx) * (1 - Math.exp(-dt * 5));
-                SFX.setMusic(0.95, 12000, 0.8);
-                const k = clamp((kid.x - this.runFrom) / V.runFor, 0, 1);
-                if (!this.done) this.white.setAlpha(k * k * 0.85);
-                if (k >= 1) this.finish();
+            /* ---- el niño: lo mueve el jugador cuando el guion lo deja (sin saltos ni peligros) ---- */
+            const dir = this.done || !this.control ? 0 : this.readDir();
+            if (this.control) {
+                kid.vx += (dir * this.maxV - kid.vx) * this.ease(dt, 9);
+                if (Math.abs(kid.vx) > 8) kid.facing = Math.sign(kid.vx);
             }
+            this.idleT = dir || !this.control ? 0 : this.idleT + dt;
+
+            /* ---- el guion de este recuerdo ---- */
+            this['script_' + this.key](dt, dir);
+
+            kid.x = clamp(kid.x + kid.vx * dt, 60, this.V.width - 60);
             old.x += old.vx * dt;
+            kid.x = Math.min(kid.x, old.x - this.behind);                         // el niño va detrás de él
+            this.stepWalker(kid, dt, true);
             this.stepWalker(old, dt, false);
 
-            /* ---- pista discreta si el jugador no se mueve ---- */
-            const showHint = !this.done && this.idleT > (this.phase === 'run' ? 1.2 : 3) && this.phase !== 'voice';
+            /* ---- pistas discretas ---- */
+            const showHint = !this.done && this.control && !this.canAct && this.idleT > this.hintAfter;
             this.hint.setPosition(kid.x + 70, MEM_GROUND - 120 + Math.sin(this.t * 3) * 4)
-                .setAlpha(lerp(this.hint.alpha, showHint ? 0.55 : 0, 1 - Math.exp(-dt * 4)));
+                .setAlpha(lerp(this.hint.alpha, showHint ? 0.55 : 0, this.ease(dt, 4)));
+            const showAct = this.canAct && !this.done;
+            if (showAct) this.actPrompt.setText(this.isTouch ? 'toca  …  para ' + this.actLabel : 'E  ·  ' + this.actLabel);
+            this.actPrompt.setPosition(this.actX || kid.x, MEM_GROUND - 330)
+                .setAlpha(lerp(this.actPrompt.alpha, showAct ? 0.55 + 0.15 * Math.sin(this.t * 2.4) : 0, this.ease(dt, 6)));
+            if (this.actBtn) { const a = lerp(this.actBtn.alpha, showAct ? 1 : 0, this.ease(dt, 8)); this.actBtn.setAlpha(a); this.actBtnT.setAlpha(a * 0.8); }
 
             /* ---- dibujo ---- */
+            const nearTree = this.V.treeX && Math.abs(kid.x - this.V.treeX) < 230;
+            this.kidLight.setPosition(kid.x, MEM_GROUND - 40)
+                .setAlpha(lerp(this.kidLight.alpha, nearTree && !this.done ? 0.85 : 0, this.ease(dt, 4)));
             const g = this.g; g.clear();
             this.drawWalker(g, old, 136, true);
             this.drawWalker(g, kid, 74, false);
+            for (let i = this.berries.length - 1; i >= 0; i--) {             // moras volando hacia la mano
+                const b = this.berries[i]; b.t += dt * 1.8;
+                if (b.t >= 1) { this.berries.splice(i, 1); continue; }
+                const e = 1 - Math.pow(1 - b.t, 2), x = lerp(b.x, kid.x + 14, e), y = lerp(b.y, MEM_GROUND - 52, e) - Math.sin(b.t * Math.PI) * 60;
+                g.fillStyle(0x0b0b0b, 1); g.fillCircle(x, y, 4.5); g.fillStyle(0xdedede, 0.9); g.fillCircle(x - 1.4, y - 1.6, 1.4);
+            }
             const sx = this.cameras.main.scrollX;
             for (const l of this.layers) l.tilePositionX = sx * l.f + this.t * l.drift;
             this.fgLayer.tilePositionX = sx * 1.35;
@@ -3092,48 +3126,144 @@
             for (let i = 0; i < live; i++) sm[i].draw(this.t);
         }
 
-        setPhase(p) { this.phase = p; this.phaseT = 0; }
+        /* ------------------------------------------------------------------
+         * Guion: la cerca
+         * ------------------------------------------------------------------ */
+        start_cerca() {
+            this.setPhase('walk'); this.maxV = this.V.kidWalk; this.behind = 36; this.hintAfter = 3;
+            this.time.delayedCall(1300, () => this.say('start'));
+        }
+
+        script_cerca(dt) {
+            const V = this.V, kid = this.kid, old = this.old, gap = old.x - kid.x;
+            if (V.fenceX && kid.x > V.fenceX + 20) this.say('fence');
+            if (this.phase === 'walk') {
+                const wait = gap > 250;                                           // si el niño se queda atrás, lo espera
+                old.vx += ((wait ? 0 : V.walk) - old.vx) * this.ease(dt, 4);
+                old.facing = wait && this.phaseT > 1 ? -1 : 1;
+                if (old.x >= V.voiceAt && kid.x > V.fenceX + 140) this.setPhase('voice');
+            } else if (this.phase === 'voice') {
+                old.vx *= Math.exp(-dt * 6);
+                if (this.phaseT > 0.4 && !this.called1) { this.called1 = true; SFX.distantCall(); }
+                if (this.phaseT > 0.9) this.say('voice');
+                if (this.phaseT > 1.2) old.facing = -1;                          // se vuelve hacia la voz
+                if (this.phaseT > 2.0 && !this.called2) { this.called2 = true; SFX.distantCall(); this.cameras.main.shake(260, 0.003); }
+                if (this.phaseT > 2.6) {
+                    this.setPhase('run'); this.runFrom = kid.x; old.facing = 1; SFX.memoryPage(); this.say('run');
+                    this.maxV = V.kidRun; this.behind = 70; this.hintAfter = 1.2;
+                }
+            } else if (this.phase === 'run') {
+                old.vx += ((gap > 320 ? 120 : V.oldRun) - old.vx) * this.ease(dt, 5);
+                SFX.setMusic(0.95, 12000, 0.8);
+                const k = clamp((kid.x - this.runFrom) / V.runFor, 0, 1);
+                if (!this.done) this.white.setAlpha(k * k * 0.85);
+                if (k >= 1) this.finish(true);
+            }
+        }
+
+        /* ------------------------------------------------------------------
+         * Guion: las moras
+         * ------------------------------------------------------------------ */
+        start_moras() {
+            const V = this.V;
+            this.setPhase('run'); this.control = false; this.behind = 40; this.hintAfter = 3; this.maxV = V.kidWalk;
+            this.kid.vx = V.runSpeed; this.old.vx = V.runSpeed; this.picked = 0;
+            SFX.setMusic(0.9, 9000, 0.6);
+            this.time.delayedCall(500, () => this.say('start'));
+        }
+
+        script_moras(dt) {
+            const V = this.V, kid = this.kid, old = this.old, P = this.phase, T = this.phaseT;
+            if (P === 'run') {                                     // siguen corriendo, como si escaparan todavía
+                kid.vx = V.runSpeed; old.vx = V.runSpeed;
+                if (kid.x >= V.fallAt) { this.setPhase('fall'); SFX.land(1); this.time.delayedCall(140, () => SFX.land(1)); this.cameras.main.shake(220, 0.006); }
+            } else if (P === 'fall') {                             // tropiezan y caen los dos
+                kid.vx *= Math.exp(-dt * 5); old.vx *= Math.exp(-dt * 5);
+                kid.rot = lerp(kid.rot, 1.42, this.ease(dt, 9));
+                if (T > 0.12) old.rot = lerp(old.rot, 1.3, this.ease(dt, 7));
+                if (T > 0.9) { this.setPhase('still'); SFX.setMusic(0.3, 800, 0.5); }
+            } else if (P === 'still') {                            // silencio
+                kid.vx = old.vx = 0;
+                if (T > 0.5) this.say('fall');
+                if (T > 2.2) { this.setPhase('laugh'); SFX.setMusic(0.98, 15000, 0.7); }
+            } else if (P === 'laugh') {                            // la risa: los cuerpos tiemblan y la música se abre
+                const shake = Math.sin(this.t * 17) * 0.035 + Math.sin(this.t * 11) * 0.02;
+                kid.rot = 1.42 + shake; old.rot = 1.3 + shake * 0.8;
+                if (T > 0.4) this.say('laugh');
+                if (T > 3.2) this.setPhase('rise');
+            } else if (P === 'rise') {                             // se levantan
+                kid.rot = lerp(kid.rot, 0, this.ease(dt, 4)); old.rot = lerp(old.rot, 0, this.ease(dt, 3));
+                if (T > 1.3) { kid.rot = old.rot = 0; this.setPhase('walk'); this.control = true; }
+            } else if (P === 'walk' || P === 'pick') {             // el árbol de moras: él se adelanta y se queda ahí
+                const goal = V.treeX + 70, arrived = old.x >= goal - 2;
+                old.vx = arrived ? 0 : (old.x - kid.x > 260 ? 0 : V.walk);
+                old.facing = arrived ? -1 : 1;
+                if (kid.x > V.treeX - 560) this.say('tree');
+                const near = arrived && Math.abs(kid.x - V.treeX) < 140;
+                this.canAct = near && this.picked < V.picks; this.actLabel = 'recoger'; this.actX = V.treeX;
+                if (this.picked >= V.picks && P !== 'pick') { this.setPhase('pick'); }
+                if (P === 'pick') {
+                    if (T > 1.0) this.say('end');
+                    if (T > 5.5) this.finish(false, 2600);       // todo se vuelve luz, despacio
+                }
+            }
+            if (this.treeGlow) this.treeGlow.setAlpha(lerp(this.treeGlow.alpha, 0.3 + 0.08 * Math.sin(this.t * 1.6), this.ease(dt, 2)));
+        }
+
+        /** Interactuar dentro del recuerdo (por ahora: recoger una mora). */
+        act() {
+            if (this.key !== 'moras' || this.picked >= this.V.picks) return;
+            this.picked++;
+            SFX.berry(this.picked);
+            this.berries.push({ x: this.V.treeX + (Math.random() - 0.5) * 120, y: MEM_GROUND - 120 - Math.random() * 90, t: 0 });
+            if (this.treeGlow) this.treeGlow.setAlpha(0.6);
+            this.kid.facing = Math.sign(this.V.treeX - this.kid.x) || 1;
+        }
 
         /** Avanza el ciclo del paso; el niño hace sonar sus pasos. */
         stepWalker(w, dt, steps) {
             const before = Math.floor(w.phase / Math.PI);
             w.phase += Math.abs(w.vx) * dt * (steps ? 0.075 : 0.05);
-            if (steps && Math.abs(w.vx) > 30 && Math.floor(w.phase / Math.PI) !== before) SFX.step();
+            if (steps && w.rot < 0.2 && Math.abs(w.vx) > 30 && Math.floor(w.phase / Math.PI) !== before) SFX.step();
         }
 
-        /** Una silueta que camina: piernas y brazos que se balancean, el torso inclinado y lo que lleva en la mano. */
+        /**
+         * Una silueta que camina: piernas y brazos que se balancean, el torso inclinado y lo que lleva en la mano.
+         * w.rot la inclina desde los pies (caerse, quedarse tumbado riendo, levantarse).
+         */
         drawWalker(g, w, H, old) {
-            const C = 0x050505, f = w.facing, y = MEM_GROUND + 2;
-            const run = clamp(Math.abs(w.vx) / (old ? 315 : 300), 0, 1), moving = clamp(Math.abs(w.vx) / 40, 0, 1);
+            const C = 0x050505, f = w.facing, y = MEM_GROUND + 2, px0 = w.x;
+            const cr = Math.cos(w.rot * f), sr = Math.sin(w.rot * f);
+            const R = (x, yy) => { const dx = x - px0, dy = yy - y; return [px0 + dx * cr - dy * sr, y + dx * sr + dy * cr]; };
+            const line = (a, b, wdt) => { const p = R(a[0], a[1]), q = R(b[0], b[1]); g.lineStyle(wdt, C, 1); g.lineBetween(p[0], p[1], q[0], q[1]); };
+            const run = clamp(Math.abs(w.vx) / (old ? 315 : 300), 0, 1), moving = clamp(Math.abs(w.vx) / 40, 0, 1) * (w.rot > 0.3 ? 0 : 1);
             const amp = (0.22 + 0.42 * run) * moving, s = Math.sin(w.phase) * amp;
             const legL = H * 0.46, bodyL = H * 0.32, headR = H * (old ? 0.08 : 0.1), lw = H * (old ? 0.075 : 0.085);
             const bob = Math.abs(Math.sin(w.phase)) * H * 0.02 * moving;
             const hx = w.x, hy = y - legL * Math.cos(amp * 0.6) - bob;
-            const lean = (old ? 0.22 : 0.04) + run * 0.22;
+            const lean = (old ? 0.22 : 0.04) + run * 0.22 * (w.rot > 0.3 ? 0 : 1);
             const nx = hx + Math.sin(lean) * bodyL * f, ny = hy - Math.cos(lean) * bodyL;
-            g.lineStyle(lw, C, 1);
-            for (const a of [s, -s]) g.lineBetween(hx, hy, hx + Math.sin(a) * legL * f, hy + Math.cos(a) * legL);   // piernas
-            g.lineStyle(lw * 1.5, C, 1); g.lineBetween(hx, hy, nx, ny);                                            // torso
-            g.fillStyle(C, 1); g.fillCircle(nx + f * headR * 0.5, ny - headR * 1.05, headR);                       // cabeza
-            if (old) g.fillRect(nx + f * headR * 0.5 - headR * 1.3, ny - headR * 1.9, headR * 2.6, headR * 0.55); // gorra
+            for (const a of [s, -s]) line([hx, hy], [hx + Math.sin(a) * legL * f, hy + Math.cos(a) * legL], lw);   // piernas
+            line([hx, hy], [nx, ny], lw * 1.5);                                                                  // torso
+            const hc = R(nx + f * headR * 0.5, ny - headR * 1.05);
+            g.fillStyle(C, 1); g.fillCircle(hc[0], hc[1], headR);                                                // cabeza
+            if (old) line([nx + f * headR * 0.5 - headR * 1.3, ny - headR * 1.65], [nx + f * headR * 0.5 + headR * 1.3, ny - headR * 1.65], headR * 0.55); // gorra
             const armL = H * 0.27;
-            g.lineStyle(lw * 0.85, C, 1);
-            g.lineBetween(nx, ny + 3, nx - Math.sin(s * 1.2) * armL * f, ny + 3 + Math.cos(s * 1.2) * armL);       // brazo de atrás
-            // el brazo de delante lleva lo suyo, apoyado en el suelo
+            line([nx, ny + 3], [nx - Math.sin(s * 1.2) * armL * f, ny + 3 + Math.cos(s * 1.2) * armL], lw * 0.85);  // brazo de atrás
+            // el brazo de delante lleva lo suyo, apoyado en el suelo (si está de pie)
             const hxF = nx + f * armL * (0.55 + run * 0.15), hyF = ny + armL * 0.75;
-            g.lineBetween(nx, ny + 3, hxF, hyF);
-            g.lineStyle(old ? 4.5 : 3.2, C, 1);
-            g.lineBetween(hxF - f * 2, hyF - H * 0.08, hxF + f * H * (0.05 + Math.sin(w.phase) * 0.04 * moving), y);
+            line([nx, ny + 3], [hxF, hyF], lw * 0.85);
+            line([hxF - f * 2, hyF - H * 0.08], [hxF + f * H * (0.05 + Math.sin(w.phase) * 0.04 * moving), y], old ? 4.5 : 3.2);
         }
 
-        /** Todo se funde en blanco y se vuelve al bosque. */
-        finish() {
+        /** Todo se funde en blanco y se vuelve al bosque. ran: salió corriendo (el bosque sigue con esa carrera). */
+        finish(ran, dur) {
             if (this.done) return;
-            this.done = true;
+            this.done = true; this.canAct = false;
             this.tweens.killTweensOf(this.white);
             this.tweens.add({
-                targets: this.white, alpha: 1, duration: this.phase === 'run' ? 350 : 900, ease: 'Sine.easeIn',
-                onComplete: () => { const cb = this.onEnd, ran = this.phase === 'run'; this.scene.stop(); if (cb) cb(ran); }
+                targets: this.white, alpha: 1, duration: dur || (ran ? 350 : 900), ease: 'Sine.easeIn',
+                onComplete: () => { const cb = this.onEnd; this.scene.stop(); if (cb) cb(!!ran); }
             });
         }
     }

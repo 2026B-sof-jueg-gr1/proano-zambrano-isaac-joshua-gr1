@@ -78,7 +78,8 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 | Zarza, antes del estanque | Él nunca tenía prisa. → Yo aprendí a ir a su ritmo… / o eso me gusta creer. |
 | **La cerca (recuerdo vivido)**, justo antes de la roca | Caminan por el bosque; él delante, el niño detrás con el suyo. Cruzan una cerca rota. Una voz a lo lejos… y corren. Al volver, el niño sigue corriendo y la roca cae detrás de él: *Sin mirar atrás…* |
 | Si se pasa de largo la cerca | Recuerdo una cerca… o algo parecido. → Una voz a lo lejos… / y de pronto los dos corriendo, sin mirar atrás. *(y la roca empieza a perseguirlo: el jugador huye de verdad)* |
-| El árbol de moras, después de la roca (la música se abre) | Caímos los dos. No recuerdo bien cómo. → Sí recuerdo su risa… / y que después me reí yo. → Y un árbol enorme, lleno de moras. / Ninguno de los dos tuvo prisa por volver. |
+| **Las moras (recuerdo vivido)**, en la zarza grande después de la roca | Invitación: *Este olor… lo conozco.* Siguen corriendo; *No sé quién tropezó primero.* Caen los dos. Silencio: *Esperé el regaño…* Los cuerpos tiemblan de risa en el suelo y la música se abre: *…y llegó su risa. Y después la mía.* Se levantan: *Y ahí estaba.* El jugador recoge moras (E / «…»), cada una con una nota. *Ninguno de los dos tuvo prisa por volver.* Todo se vuelve luz, despacio. Al volver: *Hay tardes que todavía saben a algo.* |
+| Si se pasa de largo la zarza grande (la música se abre) | Caímos los dos. No recuerdo bien cómo. → Sí recuerdo su risa… / y que después me reí yo. → Y un árbol enorme, lleno de moras. / Ninguno de los dos tuvo prisa por volver. |
 
 ### Acto II · La araña: alejarse
 | Lugar | Páginas |

@@ -468,6 +468,14 @@
                 this._noise({ dur: 0.42, type: 'bandpass', freq: 950, q: 3, gain: 0.03, attack: 0.05, wet: 1, when: w });
             });
         },
+        /** Recoger una mora (recuerdo de las moras): una nota suave que sube con cada una. */
+        berry(n = 1) {
+            const notes = [523.3, 587.3, 659.3, 784, 880];
+            const f = notes[(n - 1) % notes.length];
+            this._noise({ dur: 0.08, type: 'bandpass', freq: 2200, q: 1.5, gain: 0.03, wet: 0.2 });
+            this._tone({ freq: f, dur: 1.4, gain: 0.02, attack: 0.01, wet: 0.9 });
+            this._tone({ freq: f * 2, dur: 0.8, gain: 0.006, attack: 0.01, wet: 0.9 });
+        },
         /** Pasar a la siguiente parte del recuerdo: como una ráfaga suave de viento. */
         memoryPage() {
             this._noise({ dur: 0.45, type: 'bandpass', freq: 1700, q: 0.9, gain: 0.022, attack: 0.12, sweepTo: 800, wet: 0.6 });
