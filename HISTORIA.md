@@ -13,7 +13,7 @@ UMBRAL cuenta la historia de un niño y de las caminatas por el bosque con su ab
 
 La historia **nunca se dice de forma explícita**. No hay nombres, fechas ni lugares concretos, y el objeto que brilla nunca se nombra: solo imágenes y silencios (unos domingos en el bosque, una risa después de una caída, un árbol de moras, unos días que se llenan, un lugar vacío en el camino, lo que volvió sin él). Los recuerdos no son relatos sino **percepciones borrosas** de lo que alguna vez fue («no recuerdo bien cómo», «o eso me gusta creer»). Quien juega va armando lo que pasó y puede poner ahí a su propia persona.
 
-El hilo de *Redecorate* atraviesa todo: el niño empieza preguntándose si debería redecorar su habitación y sospechando que lo que necesita un cambio es él; a mitad del camino recuerda su cuarto con las cortinas cerradas; y al final, al abrirlas, descubre que no hacía falta mover nada: un poco de luz también cambia una habitación.
+El hilo de *Redecorate* atraviesa todo: el niño empieza preguntándose si debería redecorar su habitación y sospechando que lo que necesita un cambio es él; a mitad del camino, envuelto por la araña, se da cuenta de que se quedó tan quieto como todo en su habitación; y al final, al abrirlas, descubre que no hacía falta mover nada: un poco de luz también cambia una habitación.
 
 ---
 
@@ -60,7 +60,8 @@ De noche. El niño está sentado en la cama; suena el soundtrack y un reloj marc
 Inspirado en *Redecorate*: querer cambiar la habitación cuando lo que pide un cambio es uno mismo. La pregunta se responde en el epílogo, al abrir las cortinas:
 > *Otra noche más mirando el mismo techo…*
 > *Todo sigue en su sitio… / todo, menos yo.*
-> *¿Y si redecoro? Mover la cama, / pintar las paredes de otro color…*
+> *¿Debería redecorar mi habitación?*
+> *Mover la cama, / pintar las paredes de otro color…*
 > *…aunque quizá lo que necesita un cambio / no es la habitación.*
 
 Se tumba: *Hace tanto que no salgo a caminar…* La luz de la rama falla y se apaga. Las paredes se estiran como troncos y despierta en el bosque.
@@ -80,7 +81,7 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 | Lugar | Páginas |
 |---|---|
 | Entrada al bosque de la araña (oscuro) | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
-| Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / como en mi cuarto, con las cortinas cerradas. |
+| Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / quieto, como todo en mi habitación. |
 | Después de la araña | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. |
 
 ### Acto III · La niebla: lo que no se dijo (x 8 700 – 10 950)

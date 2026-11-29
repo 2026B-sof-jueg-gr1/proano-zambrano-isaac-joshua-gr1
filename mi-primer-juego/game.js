@@ -204,7 +204,8 @@
     const MONOLOGUE = [
         'Otra noche más mirando el mismo techo…',
         'Todo sigue en su sitio…\ntodo, menos yo.',
-        '¿Y si redecoro? Mover la cama,\npintar las paredes de otro color…',
+        '¿Debería redecorar mi habitación?',
+        'Mover la cama,\npintar las paredes de otro color…',
         '…aunque quizá lo que necesita un cambio\nno es la habitación.'
     ];
     const MONO_SINK = 'Hace tanto que no salgo a caminar…';
@@ -212,7 +213,7 @@
     // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez.
     const THOUGHTS = {
         respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
-        cocoon:  'Casi me quedo ahí, envuelto…\ncomo en mi cuarto, con las cortinas cerradas.'
+        cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
 
     // Epílogo: la habitación de día
