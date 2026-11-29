@@ -121,30 +121,31 @@
         //   pages: cada recuerdo se cuenta por partes. La primera aparece sola al pasar;
         //   las siguientes llegan con E / clic / toque, o solas si el niño se queda quieto junto al recuerdo.
         //   bush: 'small' | 'big' (zarza con moras) · music: el soundtrack se abre · dark: lo cierra · blur: niebla
-        // Los textos sugieren más de lo que dicen: imágenes y silencios, nunca nombres ni hechos explícitos.
-        // El orden sigue el viaje: la rama → los domingos en el bosque → aprender a caminar como él
+        // Los textos son recuerdos, no relatos: percepciones borrosas de lo que alguna vez fue.
+        // Sugieren más de lo que dicen; nunca nombran el objeto que brilla ni dan hechos explícitos.
+        // El orden sigue el viaje: lo que brilla → los domingos en el bosque → aprender a caminar como él
         // → cruzar más allá (y la roca te hace correr) → la caída, la risa y las moras
-        // → los días que se llenan → el lugar vacío en el camino → la rama que volvió sola.
+        // → los días que se llenan → el lugar vacío en el camino → lo que volvió sin él.
         memories: [
             { x: 650,  y: 560, stick: true, pages: [
-                'Esta rama… la reconocería en cualquier parte.',
-                'Él nunca compró un bastón.\nLe bastaba cualquier rama del camino.',
-                'Yo siempre buscaba una más pequeña…\npara que mis pasos se parecieran a los suyos.'] },
+                'Lo reconocería en cualquier parte…',
+                'Él nunca quiso un bastón de verdad.\nEl bosque siempre le prestaba uno.',
+                'Y yo buscaba el mío, más pequeño…\npara que nuestros pasos sonaran igual.'] },
             { x: 2560, y: 540, bush: 'small', pages: [
-                'Los domingos, el bosque era nuestro.',
+                'Los domingos tenían otro olor.',
                 'Había días de muchas voces,\nde risas que se adelantaban por el sendero…',
                 '…y días de solo dos pares de pasos,\ny un silencio que no hacía falta llenar.'] },
             { x: 4540, y: 560, bush: 'small', pages: [
-                'Él caminaba despacio, apoyado en su rama.',
-                'Yo le copiaba el paso…\ncomo si así pudiera llegar a ser como él.'] },
+                'Él nunca tenía prisa.',
+                'Yo aprendí a ir a su ritmo…\no eso me gusta creer.'] },
             // justo antes de la roca: cruzaron más allá… y la roca te hace correr
             { x: 5190, y: 560, pages: [
-                'Una vez cruzamos más allá de donde se podía.',
-                'Una voz a lo lejos…\ny echamos a correr sin mirar atrás.'] },
+                'Recuerdo una cerca… o algo parecido.',
+                'Una voz a lo lejos…\ny de pronto los dos corriendo, sin mirar atrás.'] },
             { x: 6330, y: 560, bush: 'big', music: true, pages: [
-                'Caímos los dos, enredados en el camino.',
-                'Esperé el regaño…\ny en cambio llegó su risa. Y después la mía.',
-                'Al levantarnos, ahí estaba: un árbol enorme, lleno de moras.\nNinguno de los dos tuvo prisa por volver.'] },
+                'Caímos los dos. No recuerdo bien cómo.',
+                'Sí recuerdo su risa…\ny que después me reí yo.',
+                'Y un árbol enorme, lleno de moras.\nNinguno de los dos tuvo prisa por volver.'] },
             { x: 6800, y: 560, dark: true, pages: [
                 'Aquí el bosque se cierra.',
                 'Hay quien se queda quieto tanto tiempo…\nque termina envuelto en lo que piensa.'] },
@@ -154,18 +155,18 @@
                 'Él sí podía esperar.\nEso pensé.'] },
             // en la niebla: recuerdos borrosos, que se enfocan al acercarse
             { x: 8850, y: 560, blur: true, pages: [
-                'Él me guardaba un lugar en el camino.',
+                'Él siempre me guardaba un lugar a su lado.',
                 'Y yo seguía diciendo: «pronto».'] },
             { x: 9600, y: 560, blur: true, pages: [
-                'Un día salió a caminar con su rama, como siempre…',
-                '…pero esa vez el camino fue más corto.'] },
+                'Un día salió, como siempre…',
+                '…y ya nunca lo volví a ver.'] },
             { x: 10350, y: 560, blur: true, dark: true, pages: [
-                'La rama volvió sola.',
+                'Lo que llevaba en la mano volvió sin él.',
                 'Nunca supe cuál había sido\nnuestra última caminata.'] },
             // después de romper el ciclo
             { x: 12150, y: 560, music: true, pages: [
-                'Hay palabras que se quedaron en el camino…',
-                '…pero todavía puedo caminar por los dos.\nY esta vez no voy a soltar su rama.'] }
+                'Hay cosas que nunca alcancé a decirle…',
+                '…pero todavía puedo caminar por los dos.'] }
         ],
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
@@ -195,29 +196,31 @@
         'Algo me sigue…\ny creo que siempre ha estado ahí.',
         'Ya no quiero seguir huyendo de esto…\nquizá solo tenga que dejar que me alcance.'
     ];
-    const LOOP_BREAK = 'Esto no se va a ir del todo…\npero ahora camina detrás de mí. Es mi sombra, no soy yo.';
+    const LOOP_BREAK = 'Esto no se va a ir del todo…\npero ahora va detrás de mí. Es mi sombra, no soy yo.';
 
     // Monólogo interno en la habitación (una tecla completa la línea; otra pasa a la siguiente).
-    // Presenta la pérdida sin contarla: solo la rama en la esquina. El bosque cuenta el resto.
+    // Inspirado en «Redecorate»: querer cambiar la habitación cuando lo que pide un cambio es uno mismo.
+    // El final del juego responde a esta pregunta al abrir las cortinas.
     const MONOLOGUE = [
-        'Otra noche mirando el mismo techo…',
-        'Mañana habrá que correr otra vez.\nSiempre hay algo que hacer.',
-        'En la esquina sigue su rama.',
-        'Nadie la ha vuelto a sacar a caminar.'
+        'Otra noche más mirando el mismo techo…',
+        'Todo sigue en su sitio…\ntodo, menos yo.',
+        '¿Y si redecoro? Mover la cama,\npintar las paredes de otro color…',
+        '…aunque quizá lo que necesita un cambio\nno es la habitación.'
     ];
-    const MONO_SINK = 'Ojalá pudiera caminar con él\nuna vez más…';
+    const MONO_SINK = 'Hace tanto que no salgo a caminar…';
 
     // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez.
     const THOUGHTS = {
         respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
-        cocoon:  'Casi me quedo ahí, envuelto…\nigual que me fui encerrando en mis días.'
+        cocoon:  'Casi me quedo ahí, envuelto…\ncomo en mi cuarto, con las cortinas cerradas.'
     };
 
     // Epílogo: la habitación de día
     const EPILOGUE = {
         wake:    'Ya es de día…',
-        curtain: 'Hace mucho que no dejaba entrar la luz…\ny la habitación ya se ve distinta.',
-        stick:   'Su rama.\nHoy sí la voy a sacar a caminar.',
+        // la respuesta a la pregunta del principio: no hacía falta redecorar
+        curtain: 'No hacía falta mover nada…\nun poco de luz también cambia una habitación.',
+        stick:   'Todavía guarda la forma de su mano.',
         missing: 'Me falta algo…',
         calls:   ['—¡Chiqui, a comer!', '—¿Chiqui? Te estamos esperando.'],
         answer:  '—¡Ya voy!',

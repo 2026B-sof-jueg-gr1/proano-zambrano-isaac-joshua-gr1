@@ -11,7 +11,9 @@ Inspiración temática: *Redecorate*, *Guns for Hands* y *City Walls* (Twenty On
 
 UMBRAL cuenta la historia de un niño y de las caminatas por el bosque con su abuelo, que siempre recogía una rama del camino para apoyarse. **Esa rama es lo único que brilla en el juego.**
 
-La historia **nunca se dice de forma explícita**. No hay nombres, fechas ni lugares concretos: solo imágenes y silencios (unos domingos en el bosque, una risa después de una caída, un árbol de moras, unos días que se llenan, un lugar vacío en el camino, una rama que vuelve sola). Quien juega va armando lo que pasó y puede poner ahí a su propia persona.
+La historia **nunca se dice de forma explícita**. No hay nombres, fechas ni lugares concretos, y el objeto que brilla nunca se nombra: solo imágenes y silencios (unos domingos en el bosque, una risa después de una caída, un árbol de moras, unos días que se llenan, un lugar vacío en el camino, lo que volvió sin él). Los recuerdos no son relatos sino **percepciones borrosas** de lo que alguna vez fue («no recuerdo bien cómo», «o eso me gusta creer»). Quien juega va armando lo que pasó y puede poner ahí a su propia persona.
+
+El hilo de *Redecorate* atraviesa todo: el niño empieza preguntándose si debería redecorar su habitación y sospechando que lo que necesita un cambio es él; a mitad del camino recuerda su cuarto con las cortinas cerradas; y al final, al abrirlas, descubre que no hacía falta mover nada: un poco de luz también cambia una habitación.
 
 ---
 
@@ -55,30 +57,30 @@ Todos los textos están al principio de `game.js`: `LEVEL.memories`, `MONOLOGUE`
 ### Acto 0 · La habitación
 De noche. El niño está sentado en la cama; suena el soundtrack y un reloj marca los segundos. En la esquina, la rama brilla muy débil. Sobre la cama, una foto: el abuelo con su rama y el niño con la suya, de la mano.
 
-Presenta la pérdida **sin contarla**:
-> *Otra noche mirando el mismo techo…*
-> *Mañana habrá que correr otra vez. / Siempre hay algo que hacer.*
-> *En la esquina sigue su rama.*
-> *Nadie la ha vuelto a sacar a caminar.*
+Inspirado en *Redecorate*: querer cambiar la habitación cuando lo que pide un cambio es uno mismo. La pregunta se responde en el epílogo, al abrir las cortinas:
+> *Otra noche más mirando el mismo techo…*
+> *Todo sigue en su sitio… / todo, menos yo.*
+> *¿Y si redecoro? Mover la cama, / pintar las paredes de otro color…*
+> *…aunque quizá lo que necesita un cambio / no es la habitación.*
 
-Se tumba: *Ojalá pudiera caminar con él / una vez más…* La luz de la rama falla y se apaga. Las paredes se estiran como troncos y despierta en el bosque.
+Se tumba: *Hace tanto que no salgo a caminar…* La luz de la rama falla y se apaga. Las paredes se estiran como troncos y despierta en el bosque.
 
 ### Acto I · El bosque: los domingos
 La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina apoyado en ella y los recuerdos despiertan:
 
 | Lugar | Páginas |
 |---|---|
-| La rama (x 650) | Esta rama… la reconocería en cualquier parte. → Él nunca compró un bastón. / Le bastaba cualquier rama del camino. → Yo siempre buscaba una más pequeña… / para que mis pasos se parecieran a los suyos. |
-| Zarza, zona de la caja | Los domingos, el bosque era nuestro. → Había días de muchas voces, / de risas que se adelantaban por el sendero… → …y días de solo dos pares de pasos, / y un silencio que no hacía falta llenar. |
-| Zarza, antes del estanque | Él caminaba despacio, apoyado en su rama. → Yo le copiaba el paso… / como si así pudiera llegar a ser como él. |
-| Justo antes de la roca | Una vez cruzamos más allá de donde se podía. → Una voz a lo lejos… / y echamos a correr sin mirar atrás. *(y la roca empieza a perseguirlo: el jugador huye de verdad)* |
-| El árbol de moras, después de la roca (la música se abre) | Caímos los dos, enredados en el camino. → Esperé el regaño… / y en cambio llegó su risa. Y después la mía. → Al levantarnos, ahí estaba: un árbol enorme, lleno de moras. / Ninguno de los dos tuvo prisa por volver. |
+| Al recogerlo (x 650) | Lo reconocería en cualquier parte… → Él nunca quiso un bastón de verdad. / El bosque siempre le prestaba uno. → Y yo buscaba el mío, más pequeño… / para que nuestros pasos sonaran igual. |
+| Zarza, zona de la caja | Los domingos tenían otro olor. → Había días de muchas voces, / de risas que se adelantaban por el sendero… → …y días de solo dos pares de pasos, / y un silencio que no hacía falta llenar. |
+| Zarza, antes del estanque | Él nunca tenía prisa. → Yo aprendí a ir a su ritmo… / o eso me gusta creer. |
+| Justo antes de la roca | Recuerdo una cerca… o algo parecido. → Una voz a lo lejos… / y de pronto los dos corriendo, sin mirar atrás. *(y la roca empieza a perseguirlo: el jugador huye de verdad)* |
+| El árbol de moras, después de la roca (la música se abre) | Caímos los dos. No recuerdo bien cómo. → Sí recuerdo su risa… / y que después me reí yo. → Y un árbol enorme, lleno de moras. / Ninguno de los dos tuvo prisa por volver. |
 
 ### Acto II · La araña: alejarse
 | Lugar | Páginas |
 |---|---|
 | Entrada al bosque de la araña (oscuro) | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
-| Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / igual que me fui encerrando en mis días. |
+| Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / como en mi cuarto, con las cortinas cerradas. |
 | Después de la araña | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. |
 
 ### Acto III · La niebla: lo que no se dijo (x 8 700 – 10 950)
@@ -86,24 +88,24 @@ Todo queda a oscuras; solo se ve el círculo de luz de la rama. Trampas, fosos y
 
 | Lugar | Páginas |
 |---|---|
-| Niebla | Él me guardaba un lugar en el camino. → Y yo seguía diciendo: «pronto». |
-| Niebla | Un día salió a caminar con su rama, como siempre… → …pero esa vez el camino fue más corto. |
-| Niebla (oscuro) | La rama volvió sola. → Nunca supe cuál había sido / nuestra última caminata. |
+| Niebla | Él siempre me guardaba un lugar a su lado. → Y yo seguía diciendo: «pronto». |
+| Niebla | Un día salió, como siempre… → …y ya nunca lo volví a ver. |
+| Niebla (oscuro) | Lo que llevaba en la mano volvió sin él. → Nunca supe cuál había sido / nuestra última caminata. |
 
 ### Acto IV · El ciclo: la culpa (x 11 000 – 11 900)
 El camino termina en una muralla de espinas; al llegar, vuelve al principio del mismo tramo. Cada vuelta todo está más oscuro, la música más lejos y una **sombra con su forma** más cerca (`LOOP_TEXTS`):
 *Otra vez aquí…* → *Si hubiera vuelto antes… / si hubiera dicho que sí una sola vez más…* → *Le doy vueltas y vueltas a lo mismo, / como si así pudiera cambiar algo.* → *Algo me sigue… / y creo que siempre ha estado ahí.* → *Ya no quiero seguir huyendo de esto… / quizá solo tenga que dejar que me alcance.*
 
-La única salida: **quedarse quieto en la luz** y dejar que la sombra lo alcance (`LEVEL.loop.needed`). Se vuelve su sombra en el suelo: *Esto no se va a ir del todo… / pero ahora camina detrás de mí. Es mi sombra, no soy yo.* La muralla cae.
+La única salida: **quedarse quieto en la luz** y dejar que la sombra lo alcance (`LEVEL.loop.needed`). Se vuelve su sombra en el suelo: *Esto no se va a ir del todo… / pero ahora va detrás de mí. Es mi sombra, no soy yo.* La muralla cae.
 
 ### Acto V · La luz
-*Hay palabras que se quedaron en el camino…* → *…pero todavía puedo caminar por los dos. / Y esta vez no voy a soltar su rama.* Luego la luz, la pantalla blanca y el epitafio: *A veces, lo que queda de alguien / cabe en una sola mano.*
+*Hay cosas que nunca alcancé a decirle…* → *…pero todavía puedo caminar por los dos.* Luego la luz, la pantalla blanca y el epitafio: *A veces, lo que queda de alguien / cabe en una sola mano.*
 
 ### Epílogo · La mañana
 La habitación de día, con las cortinas cerradas. *Ya es de día…* Su mamá llama: *—¡Chiqui, a comer!* (si tarda: *—¿Chiqui? Te estamos esperando.*). Con ↑ junto a cada cosa:
-- **La ventana:** *Hace mucho que no dejaba entrar la luz… / y la habitación ya se ve distinta.*
-- **La rama:** *Su rama. / Hoy sí la voy a sacar a caminar.*
-- **La puerta:** sin la rama, *Me falta algo…*; con ella, se abre y en la luz del pasillo está ella, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando… / y esta vez no voy a dejar pasar tanto tiempo.*
+- **La ventana** (la respuesta a la pregunta del principio): *No hacía falta mover nada… / un poco de luz también cambia una habitación.*
+- **Lo que brilla en la esquina:** *Todavía guarda la forma de su mano.*
+- **La puerta:** sin lo que brilla en la esquina, *Me falta algo…*; con ello, se abre y en la luz del pasillo está ella, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando… / y esta vez no voy a dejar pasar tanto tiempo.*
 
 ### Créditos (cuatro pantallas)
 1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 11*.
