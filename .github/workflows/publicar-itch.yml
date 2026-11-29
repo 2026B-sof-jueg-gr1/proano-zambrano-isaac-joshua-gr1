@@ -83,8 +83,10 @@ jobs:
         run: |
           mkdir -p build
           cp -r mi-primer-juego build/umbral
-          # Para publicar sin el soundtrack (el juego funciona igual, con el acorde sintetizado al final):
-          # rm build/umbral/musica/umbral.mp3
+          # En itch.io se publica sin el soundtrack: la canción tiene derechos de autor y la tienda pide
+          # tener los derechos de todo lo que se sube. El juego funciona igual (el final usa el acorde
+          # sintetizado). La versión de GitHub Pages sí conserva la canción.
+          rm build/umbral/musica/umbral.mp3
           du -sh build/umbral
 
       # Antes josephbmanley/butler-publish-itchio-action (el repositorio se movió a yeslayla).

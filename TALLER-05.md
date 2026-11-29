@@ -120,7 +120,7 @@ El resto del juego refuerza la misma idea:
    - Cuando todo esté bien: *Visibility → Public*.
 7. Pegar la URL en `ITCH_URL`, al inicio del script de [`index.html`](index.html), para activar el botón de itch.io en la landing.
 
-> ⚠️ **Sobre la música:** a diferencia de un repositorio de clase, itch.io es una tienda pública y sus términos piden tener los derechos de todo lo que se publica. Para la entrega del curso puede quedarse como está, con crédito y sin fines de lucro, pero lo más seguro es publicar en itch.io sin el MP3: basta con descomentar la línea `rm build/umbral/musica/umbral.mp3` del workflow. El juego funciona igual y suena el acorde sintetizado del final.
+> ⚠️ **Sobre la música:** a diferencia de un repositorio de clase, itch.io es una tienda pública y sus términos piden tener los derechos de todo lo que se publica. Por eso **la versión de itch.io se publica sin el MP3**: el workflow lo quita del paquete (`rm build/umbral/musica/umbral.mp3`). El juego funciona igual y suena el acorde sintetizado del final. La versión de GitHub Pages, para la entrega del curso, conserva la canción con su crédito.
 
 ---
 
