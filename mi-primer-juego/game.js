@@ -129,10 +129,6 @@
         memories: [
             { x: 650,  y: 560, stick: true, pages: [
                 'Lo reconocería en cualquier parte…'] },
-            // el tronco (recuerdo vivido): la costumbre. Si se pasa de largo, se cuenta con estas palabras
-            { x: 1320, y: 560, vignette: 'tronco', pages: [
-                'Él nunca quiso un bastón de verdad.\nEl bosque siempre le prestaba uno.',
-                'Y yo buscaba el mío, más pequeño…\npara que nuestros pasos sonaran igual.'] },
             { x: 2560, y: 540, bush: 'small', pages: [
                 'Los domingos tenían otro olor.',
                 'Había días de muchas voces,\nde risas que se adelantaban por el sendero…',
@@ -140,41 +136,24 @@
             { x: 4540, y: 560, bush: 'small', pages: [
                 'Él nunca tenía prisa.',
                 'Yo aprendí a ir a su ritmo…\no eso me gusta creer.'] },
-            // justo antes de la roca: la cerca (recuerdo vivido). Si se pasa de largo sin vivirlo,
-            // se cuenta con estas palabras; si se vive, cuenta como recuerdo completo.
-            { x: 5190, y: 560, vignette: 'cerca', pages: [
-                'Recuerdo una cerca… o algo parecido.',
-                'Una voz a lo lejos…\ny de pronto los dos corriendo, sin mirar atrás.'] },
-            { x: 6330, y: 560, bush: 'big', music: true, vignette: 'moras', pages: [
-                'Caímos los dos. No recuerdo bien cómo.',
-                'Sí recuerdo su risa…\ny que después me reí yo.',
-                'Y un árbol enorme, lleno de moras.\nNinguno de los dos tuvo prisa por volver.'] },
             // antes de que ataque la araña (huntFrom 6960): un poco de calma para leerlo
             { x: 6760, y: 560, dark: true, pages: [
                 'Aquí el bosque se cierra.',
                 'Hay quien se queda quieto tanto tiempo…\nque termina envuelto en lo que piensa.'] },
-            // pasado el capullo, justo antes de la niebla: los días que se llenan y el lugar que él guardaba
-            { x: 8520, y: 560, vignette: 'luego', pages: [
-                'Después, los días empezaron a llenarse.',
-                'Siempre había algo urgente,\nalgo que no podía esperar.',
-                'Él sí podía esperar.\nEso pensé.',
-                'Él me guardaba un lugar a su lado…\ny yo seguía diciendo: «pronto».'] },
             // en la niebla: recuerdos borrosos, que se enfocan al acercarse
             { x: 9600, y: 560, blur: true, pages: [
                 'Un día salió, como siempre…',
                 '…y ya nunca lo volví a ver.'] },
-            { x: 10350, y: 560, blur: true, dark: true, vignette: 'huellas', pages: [
-                'Lo que llevaba en la mano volvió sin él.',
-                'Nunca supe cuál había sido\nnuestra última caminata.'] },
             // después de romper el ciclo
             { x: 12150, y: 560, music: true, pages: [
                 'Hay cosas que nunca alcancé a decirle…',
                 '…pero todavía puedo caminar por los dos.'] }
         ],
-        // Recuerdos vividos: objetos del bosque que abren una escena corta del pasado (ver VIGNETTES)
+        // Recuerdos vividos: objetos del bosque que abren una escena corta del pasado (ver VIGNETTES).
+        // Sus palabras viven solo dentro de la escena: si se pasa de largo, no se cuentan con texto.
         //   top: altura de la invitación sobre el suelo · bush: el objeto es la zarza que ya está en el bosque
         vignettes: [{ key: 'tronco', x: 1320, y: 560, top: 200, img: 'log' }, { key: 'cerca', x: 5255, y: 560, top: 225 },
-                    { key: 'moras', x: 6330, y: 560, top: 290, bush: true },
+                    { key: 'moras', x: 6330, y: 560, top: 290, bush: 'big' },        // la zarza grande del bosque
                     { key: 'huellas', x: 10330, y: 560, top: 200, img: 'prints', light: true },
                     { key: 'luego', x: 8440, y: 560, top: 190, img: 'phone', buzz: true }],   // buzz: vibra y zumba al acercarse   // light: brilla en la oscuridad
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
@@ -888,7 +867,7 @@
             // objetos que abren un recuerdo vivido: brillan muy poco hasta que se viven
             this.vignettes = (L.vignettes || []).map(v => ({
                 ...v, lived: false,
-                img: v.bush ? null : this.add.image(v.x, v.y + (v.light || v.buzz ? -2 : 6), v.img || 'fence').setOrigin(0.5, 1).setScale(v.light ? 0.75 : v.buzz ? 0.9 : 0.5)
+                img: v.bush ? this.add.image(v.x, v.y + 6, 'brambleBig').setOrigin(0.5, 1).setDepth(9.5) : this.add.image(v.x, v.y + (v.light || v.buzz ? -2 : 6), v.img || 'fence').setOrigin(0.5, 1).setScale(v.light ? 0.75 : v.buzz ? 0.9 : 0.5)
                     .setDepth(v.light || v.buzz ? 16.5 : 9.5).setBlendMode(v.light ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL),   // las huellas, sobre la hierba y la oscuridad
                 glow: this.add.image(v.x, v.y - (v.bush ? 70 : v.light || v.buzz ? 10 : 40), 'glow').setBlendMode(Phaser.BlendModes.ADD)
                     .setDepth(v.light || v.buzz ? 16.4 : 9.6).setScale(v.bush ? 2.2 : v.light || v.buzz ? 1.6 : 1.3, v.light || v.buzz ? 0.6 : (v.bush ? 2.2 : 1.3)).setAlpha(0),
@@ -2579,7 +2558,8 @@
             // la canción solo se acredita si está en esta versión (en itch.io se publica sin ella)
             const el = SFX.music && SFX.music.el;
             const hasSong = !!(el && !el.error && el.readyState > 0);   // el archivo existe y se pudo cargar
-            const memLine = `recuerdos que volviste a vivir: ${this.memories.filter(m => m.read).length} de ${this.memories.length}`;
+            const lived = this.memories.filter(m => m.read).length + this.vignettes.filter(v => v.lived).length;
+            const memLine = `recuerdos que volviste a vivir: ${lived} de ${this.memories.length + this.vignettes.length}`;
             this.creditPages = [
                 { hold: 7500, stagger: 800, items: [
                     txt(cy - 95, 'UMBRAL', 84, '300', 30),
