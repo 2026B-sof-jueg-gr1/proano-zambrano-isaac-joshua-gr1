@@ -2576,14 +2576,20 @@
                 t.k = Math.min(t.k, 1.3);                 // letras grandes, pero el humo igual de sutil
                 t.full = 0.95; return t;
             };
+            // la canción solo se acredita si está en esta versión (en itch.io se publica sin ella)
+            const el = SFX.music && SFX.music.el;
+            const hasSong = !!(el && !el.error && el.readyState > 0);   // el archivo existe y se pudo cargar
+            const memLine = `recuerdos que volviste a vivir: ${this.memories.filter(m => m.read).length} de ${this.memories.length}`;
             this.creditPages = [
                 { hold: 7500, stagger: 800, items: [
                     txt(cy - 95, 'UMBRAL', 84, '300', 30),
                     txt(cy + 5, 'un juego de Isaac Proaño', 28, 'italic', 2),
                     txt(cy + 45, 'hecho con Phaser 4  ·  2026', 20, 'normal', 4),
-                    txt(cy + 110, 'música: «Redecorate» (Stems Shutter) — Twenty One Pilots', 18, 'italic', 1),
-                    txt(cy + 136, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1),
-                    txt(cy + 196, `recuerdos que volviste a vivir: ${this.memories.filter(m => m.read).length} de ${this.memories.length}`, 16, 'italic', 2, 0.6)
+                    ...(hasSong ? [
+                        txt(cy + 110, 'música: «Redecorate» (Stems Shutter) — Twenty One Pilots', 18, 'italic', 1),
+                        txt(cy + 136, 'versión hecha con los stems por Nic Stonewood', 16, 'italic', 1)
+                    ] : []),
+                    txt(cy + (hasSong ? 196 : 120), memLine, 16, 'italic', 2, 0.6)
                 ] },
                 { hold: 7000, items: [smoke(cy, 'para mi abuelo', 92)] },
                 { hold: 8500, stagger: 2600, items: [
