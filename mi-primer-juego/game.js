@@ -136,10 +136,6 @@
             { x: 4540, y: 560, bush: 'small', pages: [
                 'Él nunca tenía prisa.',
                 'Yo aprendí a ir a su ritmo…\no eso me gusta creer.'] },
-            // antes de que ataque la araña (huntFrom 6960): un poco de calma para leerlo
-            { x: 6760, y: 560, dark: true, pages: [
-                'Aquí el bosque se cierra.',
-                'Hay quien se queda quieto tanto tiempo…\nque termina envuelto en lo que piensa.'] },
             // en la niebla: recuerdos borrosos, que se enfocan al acercarse
             { x: 9600, y: 560, blur: true, pages: [
                 'Un día salió, como siempre…',
@@ -245,6 +241,123 @@
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const lerp = (a, b, t) => a + (b - a) * t;
+    const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let inputTouch = navigator.maxTouchPoints > 0 && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    /**
+     * Panel de volumen compartido por las escenas (tecla V o icono ♪).
+     * Permite ajustar Música, Ambiente y Efectos, y en el bosque ofrece reintentar desde el punto de control.
+     */
+    class VolumePanel {
+        constructor(scene, { hasPhysics = false, onRetry = null, iconX = VIEW_W - 34, iconY = 30 } = {}) {
+            this.scene = scene;
+            this.hasPhysics = hasPhysics;
+            this.onRetry = onRetry;
+            this.open = false;
+            this.sel = 0;
+            this.drag = null;
+
+            const serif = '"Cormorant Garamond", Georgia, serif';
+            const cx = VIEW_W / 2, cy = VIEW_H / 2, W = 540, H = onRetry ? 372 : 330;
+            const fix = o => o.setScrollFactor(0).setDepth(60);
+
+            this.icon = fix(scene.add.text(iconX, iconY, '♪', { fontFamily: serif, fontSize: '34px', color: '#d0d0d0' }))
+                .setOrigin(0.5).setAlpha(0.45).setDepth(55).setInteractive({ useHandCursor: true });
+            this.icon.on('pointerdown', () => this.toggle());
+
+            const items = [];
+            const shade = fix(scene.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000, 0.35).setOrigin(0)).setDepth(59).setInteractive();
+            shade.on('pointerdown', () => this.toggle());
+            const bg = fix(scene.add.rectangle(cx, cy, W, H, 0x000000, 0.88).setStrokeStyle(1, 0xffffff, 0.18)).setInteractive();
+            items.push(shade, bg);
+            items.push(fix(scene.add.text(cx, cy - H / 2 + 40, 'Volumen', { fontFamily: serif, fontStyle: 'italic', fontSize: '36px', color: '#e0e0e0' }).setOrigin(0.5)));
+
+            const rows = [['music', 'Música'], ['amb', 'Ambiente'], ['sfx', 'Efectos']];
+            const barX = cx - 40, barW = 230, rowTop = cy - (onRetry ? 68 : 48);
+            this.rows = rows.map(([key, label], i) => {
+                const y = rowTop + i * 58;
+                const lab = fix(scene.add.text(cx - 205, y, label, { fontFamily: serif, fontSize: '26px', color: '#e0e0e0' }).setOrigin(0, 0.5));
+                const track = fix(scene.add.rectangle(barX, y, barW, 4, 0xffffff, 0.2).setOrigin(0, 0.5));
+                const fill = fix(scene.add.rectangle(barX, y, barW, 4, 0xe0e0e0, 0.9).setOrigin(0, 0.5));
+                const knob = fix(scene.add.circle(barX, y, 9, 0xe6e6e6));
+                const val = fix(scene.add.text(barX + barW + 22, y, '', { fontFamily: serif, fontSize: '22px', color: '#bdbdbd' }).setOrigin(0, 0.5));
+                const hit = fix(scene.add.zone(barX + barW / 2, y, barW + 40, 40).setInteractive({ useHandCursor: true }));
+                const setFromX = x => { this.sel = i; SFX.setVolume(key, clamp((x - barX) / barW, 0, 1)); this.refresh(); };
+                hit.on('pointerdown', p => { this.drag = setFromX; setFromX(p.x); });
+                items.push(lab, track, fill, knob, val, hit);
+                return { key, lab, fill, knob, val, barX, barW };
+            });
+            scene.input.on('pointermove', p => { if (this.drag && p.isDown) this.drag(p.x); });
+            scene.input.on('pointerup', () => { this.drag = null; });
+
+            if (onRetry) {
+                const ry = rowTop + 186;
+                this.retryBtn = fix(scene.add.text(cx, ry, 'reintentar desde el último punto', {
+                    fontFamily: serif, fontStyle: 'italic', fontSize: '21px', color: '#d8d8d8'
+                }).setOrigin(0.5).setPadding(14, 6, 14, 6).setInteractive({ useHandCursor: true }));
+                this.retryBtn.on('pointerover', () => this.retryBtn.setColor('#ffffff'));
+                this.retryBtn.on('pointerout', () => this.retryBtn.setColor('#d8d8d8'));
+                this.retryBtn.on('pointerdown', () => { this.toggle(); onRetry(); });
+                items.push(this.retryBtn);
+            }
+
+            this.controlsHint = fix(scene.add.text(cx, cy + H / 2 - 48, '← → mover   ·   ↑ saltar   ·   E recordar   ·   M silencio   ·   F pantalla completa', {
+                fontFamily: serif, fontSize: '15px', color: '#7e7e7e'
+            }).setOrigin(0.5));
+            this.footerHint = fix(scene.add.text(cx, cy + H / 2 - 22, '', {
+                fontFamily: serif, fontStyle: 'italic', fontSize: '18px', color: '#9a9a9a'
+            }).setOrigin(0.5));
+            items.push(this.controlsHint, this.footerHint);
+            this.items = items;
+            items.forEach(o => o.setVisible(false));
+            this.refresh();
+        }
+
+        refresh() {
+            const z = (this.scene.cameras && this.scene.cameras.main && this.scene.cameras.main.zoom) || 1;
+            const cx = VIEW_W / 2;
+            this.rows.forEach((r, i) => {
+                const v = SFX.vol[r.key];
+                r.fill.width = Math.max(0.001, r.barW * v);
+                r.knob.baseX = r.barX + r.barW * v;
+                r.knob.x = cx + (r.knob.baseX - cx) / z;
+                r.val.setText(Math.round(v * 100) + '%');
+                r.lab.setAlpha(i === this.sel ? 1 : 0.55);
+                const ks = i === this.sel ? 1.15 : 0.85;
+                r.knob.baseSX = r.knob.baseSY = ks;
+                r.knob.setScale(ks / z);
+            });
+            this.footerHint.setText(inputTouch ? 'toca fuera para cerrar' : '↑ ↓ elegir     ← → ajustar     V / Esc cerrar');
+            if (this.retryBtn) {
+                const canRetry = this.scene.state === 'play';
+                this.retryBtn.setVisible(this.open && canRetry);
+            }
+        }
+
+        toggle() {
+            SFX.init();
+            this.open = !this.open;
+            this.drag = null;
+            this.items.forEach(o => o.setVisible(this.open));
+            if (this.open) {
+                if (this.hasPhysics && this.scene.physics) this.scene.physics.pause();
+                this.scene.tweens.pauseAll();
+                this.scene.time.paused = true;
+                this.refresh();
+            } else {
+                if (this.hasPhysics && this.scene.physics) this.scene.physics.resume();
+                this.scene.tweens.resumeAll();
+                this.scene.time.paused = false;
+            }
+        }
+
+        key(dx, dy) {
+            if (!this.open) return;
+            if (dy) this.sel = (this.sel + dy + 3) % 3;
+            if (dx) { const r = this.rows[this.sel]; SFX.setVolume(r.key, Math.round((SFX.vol[r.key] + dx * 0.1) * 10) / 10); }
+            this.refresh();
+        }
+    }
 
     /* =====================================================================
      * TEXTO DE HUMO
@@ -302,9 +415,9 @@
             this.blob.setScale(Math.max(0.9, this.width / 62 + 1.2 * this.k), Math.max(0.8, h / 40 + 1.1 * this.k));
         }
         /** Cambiar el texto vuelve a lanzar la animación de aparición (si es el mismo texto, no hace nada). */
-        setText(t) {
+        setText(t, force = false) {
             t = t == null ? '' : String(t);
-            if (t === this._text) return this;
+            if (t === this._text && !force) return this;
             this._text = t; this.reveal = 0;
             this.lines.forEach(l => { l.main.destroy(); l.ghosts.forEach(g => g.destroy()); });
             const sc = this.scene, st = this.style;
@@ -330,11 +443,12 @@
         destroy() { this._parts().forEach(p => p.destroy()); this.dead = true; }
         draw(t) {
             const dt = this._t === null ? 0 : clamp(t - this._t, 0, 0.1); this._t = t;
-            const a = this.visible ? Math.max(0, this.alpha) : 0;
+            const a = this.visible && this.lines.length ? Math.max(0, this.alpha) : 0;
             // cuando desaparece del todo, la próxima vez vuelve a condensarse desde el humo
             if (a < 0.02) this.reveal = 0; else this.reveal += dt;
             if (a < 0.003 && this._last < 0.003) return;
             this._last = a;
+            if (!this.lines.length) { this.blob.setAlpha(0); return; }
             const k = this.blurK, z = this.k, sd = this.seed, n = this.lines.length;
             this.blob.setPosition(this.x, this.y).setAlpha(a * 0.92 * Math.min(1, this.reveal * 2.5));
             this.lines.forEach((l, i) => {
@@ -413,6 +527,9 @@
             this.t = 0;
             this.smokes = [];                         // todos los textos de humo (se dibujan en update)
             this.creditPages = null; this.creditsReady = false; this.creditBusy = false;   // la escena se reutiliza al reiniciar
+            this.epi = null; this.endWalk = 0; this.noJump = false; this.gradeBase = undefined;
+            this.lastDeath = null; this.pushGrace = 0; this.boxBlocked = false; this.landSquash = 0;
+            this.jumpHeldPrev = false; this.epiTouchPrev = false;
             this.state = 'title';
             this.roomActive = false;
             this.physics.world.gravity.y = P.gravity;
@@ -454,8 +571,8 @@
 
             // textos de ayuda, oscuros, escritos "en el mundo"
             this.hints = L.hints.map(h => this.smokeText(h.x, h.y, h.text, {
-                fontFamily: '"Cormorant Garamond", Georgia, serif', fontStyle: 'italic', fontSize: '30px', color: '#151515'
-            }).setOrigin(0.5).setAlpha(0));
+                fontFamily: '"Cormorant Garamond", Georgia, serif', fontStyle: 'italic', fontSize: '30px'
+            }).setAlpha(0));
 
             this.createPlayer();
             this.createHazards();
@@ -503,7 +620,7 @@
 
             // grano de película y parpadeo de proyector
             this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0.07);
-            this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(39);
+            this.vignetteImg = this.add.image(0, 0, 'vignette').setOrigin(0).setScrollFactor(0).setDepth(39);
             this.flicker = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000).setOrigin(0).setScrollFactor(0).setDepth(41).setAlpha(0);
 
             // luz final
@@ -530,6 +647,21 @@
             }).setDepth(13);
         }
 
+        shake(ms, amt) { if (!REDUCED_MOTION) this.cameras.main.shake(ms, amt); }
+
+        setTouchMode(on) {
+            if (this.isTouch === on) return;
+            this.isTouch = inputTouch = on;
+            const showUI = on && ['play', 'epilogue', 'cocoon'].includes(this.state);
+            this.touchUI.forEach(o => o.setVisible(showUI));
+            if (this.subtitle && this.state === 'title') {
+                this.subtitle.setText(on ? 'toca para empezar' : 'pulsa cualquier tecla');
+            }
+            if (this.cocoonHint) {
+                this.cocoonHint.setText(on ? 'toca ↑ para liberarte' : 'salta para liberarte');
+            }
+        }
+
         createInput() {
             const kb = this.input.keyboard;
             this.keys = kb.addKeys({
@@ -538,7 +670,11 @@
             });
             kb.on('keydown-M', () => this.toast(SFX.toggleMute() ? 'sonido apagado' : 'sonido encendido'));
             kb.on('keydown-R', () => { if (this.state === 'play' && !this.panelOpen) this.kill('restart'); });
-            kb.on('keydown', e => { if (this.panelOpen || e.code === 'KeyV' || e.code === 'KeyF' || e.code === 'Escape') return; this.anyInput(); });
+            kb.on('keydown', e => {
+                if (!['KeyV', 'KeyF', 'KeyM', 'Escape'].includes(e.code)) this.setTouchMode(false);
+                if (this.panelOpen || e.code === 'KeyV' || e.code === 'KeyF' || e.code === 'Escape') return;
+                this.anyInput();
+            });
             kb.on('keydown-F', () => {                              // pantalla completa (útil dentro del iframe de itch.io)
                 const sc = this.scale;
                 if (sc.isFullscreen) sc.stopFullscreen(); else sc.startFullscreen();
@@ -549,6 +685,7 @@
             kb.on('keydown-E', recall);
             kb.on('keydown-ENTER', recall);
             this.input.on('pointerdown', (p, over) => {
+                if (p.event && p.event.pointerType === 'touch') this.setTouchMode(true);
                 if (this.panelOpen || (over && over.length)) return;
                 if (p.y < VIEW_H * 0.45 && this.memoryAction()) return;
                 this.anyInput();
@@ -565,29 +702,27 @@
             kb.on('keydown-D', () => this.panelKey(1, 0));
             this.input.addPointer(2);
 
-            // controles táctiles
+            // controles táctiles (se crean una vez y se muestran solo en modo táctil)
             this.touch = { left: false, right: false, jump: false };
-            this.isTouch = this.sys.game.device.input.touch;
+            this.isTouch = inputTouch;
             this.touchUI = [];
-            if (this.isTouch) {
-                const mk = (x, y, label) => {
-                    const c = this.add.circle(x, y, 58, 0xffffff, 0.08).setScrollFactor(0).setDepth(50).setStrokeStyle(2, 0xffffff, 0.25);
-                    const t = this.add.text(x, y, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#ffffff' })
-                        .setOrigin(0.5).setAlpha(0.4).setScrollFactor(0).setDepth(51);
-                    this.touchUI.push(c, t);
-                };
-                mk(110, VIEW_H - 100, '←'); mk(250, VIEW_H - 100, '→'); mk(VIEW_W - 120, VIEW_H - 100, '↑');
-                // botón «…» para seguir recordando: encima del salto, solo aparece cuando hay un recuerdo que continuar
-                const bx = VIEW_W - 120, by = VIEW_H - 250;
-                const bc = this.add.circle(bx, by, 44, 0xffffff, 0.1).setScrollFactor(0).setDepth(50)
-                    .setStrokeStyle(2, 0xffffff, 0.5).setAlpha(0).setInteractive();
-                const bt = this.add.text(bx, by - 8, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#ffffff' })
-                    .setOrigin(0.5).setScrollFactor(0).setDepth(51).setAlpha(0);
-                bc.on('pointerdown', () => { if (this.actBtnOn && !this.panelOpen) this.memoryAction(); });
-                this.actBtn = { c: bc, t: bt, x: bx, y: by, r: 60 };
-                this.touchUI.push(bc, bt);
-                this.touchUI.forEach(o => o.setVisible(false));
-            }
+            const mk = (x, y, label) => {
+                const c = this.add.circle(x, y, 58, 0xffffff, 0.08).setScrollFactor(0).setDepth(50).setStrokeStyle(2, 0xffffff, 0.25);
+                const t = this.add.text(x, y, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#ffffff' })
+                    .setOrigin(0.5).setAlpha(0.4).setScrollFactor(0).setDepth(51);
+                this.touchUI.push(c, t);
+            };
+            mk(110, VIEW_H - 100, '←'); mk(250, VIEW_H - 100, '→'); mk(VIEW_W - 120, VIEW_H - 100, '↑');
+            // botón «…» para seguir recordando: encima del salto, solo aparece cuando hay un recuerdo que continuar
+            const bx = VIEW_W - 120, by = VIEW_H - 250;
+            const bc = this.add.circle(bx, by, 44, 0xffffff, 0.1).setScrollFactor(0).setDepth(50)
+                .setStrokeStyle(2, 0xffffff, 0.5).setAlpha(0).setInteractive();
+            const bt = this.add.text(bx, by - 8, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#ffffff' })
+                .setOrigin(0.5).setScrollFactor(0).setDepth(51).setAlpha(0);
+            bc.on('pointerdown', () => { if (this.actBtnOn && !this.panelOpen) this.memoryAction(); });
+            this.actBtn = { c: bc, t: bt, x: bx, y: by, r: 60 };
+            this.touchUI.push(bc, bt);
+            this.touchUI.forEach(o => o.setVisible(false));
         }
 
         readTouch() {
@@ -645,7 +780,7 @@
                 // el soundtrack es "la realidad": suena en la habitación y se apaga al adentrarse en el bosque
                 SFX.playMusic({ volume: MUSIC.room.vol, fade: 1.5, restart: true });
                 this.startRoomIntro();
-            } else if (this.state === 'intro' && this.monoIdx < MONOLOGUE.length && this.t - this.monoShownAt > 0.35) {
+            } else if (this.state === 'intro' && !this.monoFading && this.monoIdx >= 0 && this.monoIdx < MONOLOGUE.length && this.t - this.monoShownAt > 0.35) {
                 // primero se completa la línea; la siguiente tecla pasa a la otra
                 const t = this.monoText;
                 if (t && t.text && !t.revealed) { this.tweens.killTweensOf(t); t.setAlpha(0.9); t.complete(); }
@@ -667,7 +802,7 @@
             this.tweens.add({ targets: [this.title, this.subtitle, this.credits], alpha: 0, duration: instant ? 1 : 1400 });
             this.tweens.add({
                 targets: this, wake: 1, duration: instant ? 1 : 1700, delay: instant ? 0 : 500, ease: 'Sine.easeInOut',
-                onComplete: () => { this.state = 'play'; this.touchUI.forEach(o => o.setVisible(true)); }
+                onComplete: () => { this.state = 'play'; if (this.isTouch) this.touchUI.forEach(o => o.setVisible(true)); }
             });
             this.tweens.add({ targets: this.cameras.main.followOffset, x: 0, y: CAM_OY, duration: 3000, ease: 'Sine.easeInOut' });
             if (instant) this.wake = 1;
@@ -717,6 +852,8 @@
                 fontFamily: '"Cormorant Garamond", Georgia, serif', fontStyle: 'italic', fontSize: '32px', color: '#d2d2d2', align: 'center'
             }).setOrigin(0.5).setScrollFactor(0).setDepth(30).setAlpha(0);
             this.monoIdx = -1;
+            this.monoFading = false;
+            this.monoShownAt = 0;
             this.time.delayedCall(1300, () => this.nextMono());
         }
 
@@ -724,22 +861,28 @@
         nextMono() {
             if (this.monoTimer) this.monoTimer.remove();
             this.monoIdx++;
+            this.monoShownAt = this.t;
             const t = this.monoText;
             this.tweens.killTweensOf(t);
             if (this.monoIdx >= MONOLOGUE.length) {
+                this.monoFading = false;
                 this.tweens.add({ targets: t, alpha: 0, duration: 600 });
                 this.startSink();
                 return;
             }
+            const text = MONOLOGUE[this.monoIdx];
+            const lines = text.split('\n').length;
             const show = () => {
-                t.setText(MONOLOGUE[this.monoIdx]);
+                this.monoFading = false;
+                t.setText(text, true);
                 this.monoShownAt = this.t;
                 this.tweens.add({ targets: t, alpha: 0.9, duration: 900 });
+                this.monoTimer = this.time.delayedCall(2600 + text.length * 50 + (lines - 1) * 700, () => this.nextMono());
             };
-            if (t.alpha > 0.05) this.tweens.add({ targets: t, alpha: 0, duration: 450, onComplete: show });
-            else show();
-            const len = MONOLOGUE[this.monoIdx].length;
-            this.monoTimer = this.time.delayedCall(2600 + len * 45, () => this.nextMono());
+            if (t.alpha > 0.05) {
+                this.monoFading = true;
+                this.tweens.add({ targets: t, alpha: 0, duration: 450, onComplete: show });
+            } else show();
         }
 
         startSink() {
@@ -907,6 +1050,10 @@
         startVignette(v) {
             this.state = 'memory';
             this.nearVignette = null;
+            if (this.activeMem) { this.activeMem.vis = 0; this.activeMem.txt.setAlpha(0); this.activeMem = null; }
+            this.memGap = READ_GAP;
+            this.memPrompt.setAlpha(0);
+            if (v.intro) v.intro.setAlpha(0);
             this.player.body.setVelocity(0, 0);
             this.touchUI.forEach(o => o.setVisible(false));
             SFX.memory(false);
@@ -914,26 +1061,24 @@
             cam.fadeOut(900, 246, 246, 242);
             cam.once('camerafadeoutcomplete', () => {
                 this.scene.pause();
-                this.scene.launch('Recuerdo', { key: v.key, isTouch: this.isTouch, onEnd: ran => this.endVignette(v, ran) });
+                this.scene.launch('Recuerdo', { key: v.key, isTouch: this.isTouch, onEnd: (ran, completed) => this.endVignette(v, ran, completed) });
             });
         }
 
         /** Volver del recuerdo. Si se salió corriendo, el niño sigue corriendo en el bosque (y la roca cae detrás). */
-        endVignette(v, ran) {
+        endVignette(v, ran, completed = true) {
             this.scene.resume();
-            v.lived = true;
-            const m = this.memories.find(o => o.vignette === v.key);
-            if (m) { m.seen = true; m.read = true; m.lived = true; }     // se vivió: su versión en texto ya no aparece
+            if (completed) v.lived = true;
             const b = this.player.body;
             b.reset(v.x + (ran ? 60 : 0), v.y - 31);
             if (ran) { b.setVelocityX(P.speed); this.facing = 1; }
             this.scarf.forEach(s => { s.x = s.px = b.center.x; s.y = s.py = b.center.y - 20; });
             this.state = 'play';
-            this.touchUI.forEach(o => o.setVisible(true));
+            if (this.isTouch) this.touchUI.forEach(o => o.setVisible(true));
             const cam = this.cameras.main;
             cam.resetFX();
             cam.fadeIn(ran ? 500 : 1100, 246, 246, 242);
-            if (THOUGHTS[v.key]) this.thought(v.key);
+            if (completed && THOUGHTS[v.key]) this.thought(v.key);
         }
 
         /**
@@ -1066,10 +1211,7 @@
             // un recuerdo despierta al pasar cerca: no interrumpe al que se está leyendo, se pone en la cola
             for (const m of this.memories) {
                 if (m.seen || m.queued || !alive || !this.hasStick) continue;
-                if (m.vignette) {                    // se vive en su objeto; las palabras, solo si se pasó de largo
-                    const v = this.vignettes.find(o => o.key === m.vignette);
-                    if (!v || v.lived || px < v.x + 80 || px > v.x + 600) continue;   // (si se empieza más allá con ?x=, no)
-                } else if (Math.abs(px - m.x) >= 150) continue;
+                if (Math.abs(px - m.x) >= 150) continue;
                 m.queued = true;
                 this.memQueue.push(m);
             }
@@ -1079,20 +1221,19 @@
             for (const v of this.vignettes) if (!v.lived && v.intro && Math.abs(px - v.x) < 230) { hush = true; break; }
 
             // solo se lee uno a la vez: el activo, mientras le quede tiempo de lectura o el niño siga cerca
+            const Q = this.memQueue, S = LEVEL.spider, LP = LEVEL.loop, ls = this.loopSmoke;
+            const danger = (!this.spiderWounded && !this.spiderSkipped && px > S.huntFrom - 60 && px < S.barrierX + 40)
+                || (!this.loopBroken && px > LP.a - 40 && px < LP.wallX) || (!!ls && ls.alpha > 0.08);
             let act = this.activeMem;
-            if (act && act.pin <= 0 && (act.thought || Math.abs(px - act.x) > 270)) act = null;
+            if (act && (!alive || hush || danger || (act.pin <= 0 && (act.thought || Math.abs(px - act.x) > 270)))) act = null;
             const reading = !!act && act.pin > 0;
             this.memGap = reading ? 0 : this.memGap + dt;
 
             // el siguiente de la cola, cuando el anterior ya se leyó y pasó un respiro
             // (si el niño ya pasó de largo, el recuerdo se desliza hasta el borde de la pantalla, como siempre)
             // ningún texto nuevo mientras las patas de la araña atacan, ni dentro del ciclo (que tiene sus propias
-            // palabras): espera a que el camino se calme
-            const Q = this.memQueue, S = LEVEL.spider, LP = LEVEL.loop, ls = this.loopSmoke;
-            const danger = (!this.spiderWounded && !this.spiderSkipped && px > S.huntFrom && px < S.barrierX + 40)
-                || (!this.loopBroken && px > LP.a - 40 && px < LP.wallX) || (!!ls && ls.alpha > 0.05);
-            while (Q.length && Q[0].lived) Q.shift().queued = false;     // se vivió mientras esperaba: ya no hace falta contarlo
-            if (Q.length && alive && !danger && this.memGap >= READ_GAP && (Q[0].thought || !hush)) {
+            // palabras), ni junto a un objeto que invita a recordar: espera a que el camino se calme
+            if (Q.length && alive && !danger && !hush && this.memGap >= READ_GAP) {
                 act = Q.shift();
                 this.memStart(act);
             }
@@ -1101,13 +1242,11 @@
             if (reading && Q.length && Math.abs(this.player.body.velocity.x) > 120 && act.txt.revealed) act.pin = Math.min(act.pin, 1.4);
 
             // si no se lee ninguno, el recuerdo ya visto más cercano (como un eco)
-            if (!act) {
+            if (!act && !hush && !danger && alive) {
                 let best = 270;
-                for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && !m.lived && d < best) { best = d; act = m; } }
+                for (const m of this.memories) { const d = Math.abs(px - m.x); if (m.seen && d < best) { best = d; act = m; } }
             }
             this.activeMem = act;
-            // junto al objeto, el texto se aparta: si se estaba leyendo, se queda en pausa hasta alejarse
-            if (act && !act.thought && hush) act = null;
 
             const canRead = alive && this.state !== 'credits';
             const cam = this.cameras.main, lo = cam.scrollX + 340, hi = cam.scrollX + VIEW_W - 340;
@@ -1136,8 +1275,9 @@
                 this.actBtnOn = on;
                 const a = lerp(B.c.alpha, on ? 1 : 0, 1 - Math.exp(-dt * 8));
                 const pulse = on ? 1 + 0.06 * Math.sin(this.t * 3) : 1;
+                const z = this.cameras.main.zoom || 1;
                 B.c.setAlpha(a); B.t.setAlpha(a * 0.9);
-                if (B.c.baseS === undefined) B.c.setScale(pulse);  // sin zoom del epílogo, respira un poco
+                B.c.setScale(pulse * (B.c.baseSX ?? 1) / z);
             }
         }
 
@@ -1147,9 +1287,10 @@
             if (isAct && m.txt.revealed) {
                 m.pin -= dt;
                 // quedarse quieto junto al recuerdo también lo hace avanzar: detenerse es recordar
-                const still = this.onGround && Math.abs(this.player.body.velocity.x) < 12 && Math.abs(px - m.x) < 230;
+                const still = this.onGround && Math.abs(this.player.body.velocity.x) < 12 && Math.abs(px - m.x) < 270;
                 m.still = still && !last ? m.still + dt : 0;
-                if (m.still > this.readTime(m.pages[m.page]) * 0.5 + READ_STILL) this.memShow(m, m.page + 1);
+                if (still && !last) m.pin = Math.max(m.pin, 0.25);
+                if (m.still > Math.min(this.readTime(m.pages[m.page]) * 0.45, 2.0) + READ_STILL) this.memShow(m, m.page + 1);
                 else if (last && m.pin <= 0) m.read = true;
             }
             if (m.read && m.bushGlow && !m.glowDone) {
@@ -1157,7 +1298,7 @@
                 this.tweens.add({ targets: m.bushGlow, alpha: 0.05, duration: 2000 });
             }
             // mientras se lee, el texto no se queda atrás: se desliza hasta el borde de la pantalla
-            const target = m.thought ? px : isAct && m.pin > 0 ? clamp(m.x, lo, hi) : m.x;
+            const target = m.thought ? px : isAct && m.pin > 0 ? clamp(m.x, lo, hi) : (m.vis > 0.02 && !isAct ? m.tx : m.x);
             m.tx = lerp(m.tx, target, 1 - Math.exp(-dt * 5));
             m.txt.setPosition(m.tx);
             const want = !isAct ? 0 : m.pin > 0 ? 0.9 : m.read ? 0.42 : 0.72;
@@ -1301,7 +1442,7 @@
                     if (Math.random() < 0.3) this.dustFx.explode(1, r.x + (Math.random() - 0.5) * r.w, r.y);
                     if (r.t > 0.55) {
                         r.phase = 'up'; r.t = 0; SFX.rootBurst();
-                        this.cameras.main.shake(160, 0.006);
+                        this.shake(160, 0.006);
                         this.dustFx.explode(14, r.x, r.y);
                     }
                 } else if (r.phase === 'up') {
@@ -1353,8 +1494,15 @@
 
             /* ---- lo que piensa en el ciclo ---- */
             const o = this.loopSmoke;
-            const showLoop = this.loopBroken ? Math.abs(px - o.x) < 420 : this.loopN > 0 && px > LP.a - 50 && px < LP.b + 50;
-            o.setAlpha(lerp(o.alpha, showLoop && o.text ? 0.9 : 0, 0.04));
+            const showLoop = this.loopBroken ? Math.abs(px - o.anchorX) < 360 && px < LP.wallX + 40
+                : this.loopN > 0 && px > LP.a - 50 && px < LP.b + 50;
+            const loopLo = cam.scrollX + 340, loopHi = cam.scrollX + VIEW_W - 340;
+            if (showLoop && o.text) {
+                const targetX = clamp(o.anchorX ?? o.x, loopLo, loopHi);
+                o.setPosition(lerp(o.x, targetX, 1 - Math.exp(-dt * 5)), o.y);
+            }
+            const fadeRate = showLoop && o.text ? 2.6 : 5.5;
+            o.setAlpha(lerp(o.alpha, showLoop && o.text ? 0.9 : 0, 1 - Math.exp(-dt * fadeRate)));
             o.blurK = this.loopBroken ? 0.1 : 0.3;
         }
 
@@ -1447,7 +1595,9 @@
                     this.scarf.forEach(s => { s.x -= D; s.px -= D; });
                     this.shade.x -= D;
                     this.loopN++;
-                    this.loopSmoke.setText(LOOP_TEXTS[Math.min(this.loopN, LOOP_TEXTS.length - 1)]).setPosition(LP.a + 330, 360).setAlpha(0);
+                    this.loopSmoke.anchorX = LP.a + 330;
+                    this.loopSmoke.setText(LOOP_TEXTS[Math.min(this.loopN, LOOP_TEXTS.length - 1)], true)
+                        .setPosition(LP.a + 330, 360).setAlpha(0);
                 }
                 cam.fadeIn(360, 0, 0, 0);
             });
@@ -1465,10 +1615,12 @@
             this.dustFx.explode(30, LP.wallX, 560);
             SFX.breakFree();
             this.cameras.main.flash(1000, 200, 200, 200);
-            this.cameras.main.shake(500, 0.006);
+            this.shake(500, 0.006);
             this.tweens.add({ targets: this, loopFade: 0.45, duration: 2600, ease: 'Sine.easeInOut' });
             this.musicSwell = 1;
-            this.loopSmoke.setText(LOOP_BREAK).setPosition(this.player.body.center.x + 40, 350).setAlpha(0);
+            const lx = this.player.body.center.x + 40;
+            this.loopSmoke.anchorX = lx;
+            this.loopSmoke.setText(LOOP_BREAK, true).setPosition(lx, 350).setAlpha(0);
         }
 
         /* =================================================================
@@ -1571,6 +1723,11 @@
                     this.effortT = (this.effortT || 0) + dt;
                     if (this.effortT > (boxBlocked ? 1.3 : 1.8)) { this.effortT = 0; SFX.effort(); }
                 }
+                if (box.y > 590) {
+                    box.setPosition(LEVEL.box.x, LEVEL.box.y - 40);
+                    box.body.reset(LEVEL.box.x, LEVEL.box.y - 40);
+                    this.dustFx.explode(10, LEVEL.box.x, LEVEL.box.y - 10);
+                }
             }
             this.pushBlend = lerp(this.pushBlend || 0, this.pushing ? 1 : 0, Math.min(1, dt * 10));
 
@@ -1589,7 +1746,7 @@
                 const f = clamp(this.prevVy / 950, 0.2, 1);
                 SFX.land(f * (0.9 + Math.random() * 0.2));         // un poco distinto cada vez, para que no suene a máquina
                 this.dustFx.explode(4 + (f * 8 | 0), b.center.x, b.bottom);
-                if (this.prevVy > 850) this.cameras.main.shake(140, 0.004);
+                if (this.prevVy > 850) this.shake(140, 0.004);
                 this.landSquash = f;
             }
             this.wasOnGround = onGround;
@@ -1817,12 +1974,15 @@
                 return { ...t, img, shut: false };
             });
 
-            // caja empujable
+            // caja empujable (un tope invisible evita que caiga al foso izquierdo y bloquee el camino)
             const box = this.box = this.physics.add.image(L.box.x, L.box.y - 40, 'crate').setDepth(11);
             box.body.pushable = false;
             box.body.setDragX(0);
             box.body.setMaxVelocity(300, 1100);
             this.physics.add.collider(box, this.solids);
+            const boxStop = this.add.zone(2365, 440, 10, 220);
+            this.physics.add.existing(boxStop, true);
+            this.physics.add.collider(box, boxStop);
             this.physics.add.collider(this.player, box);
 
             // péndulos con maza
@@ -1895,7 +2055,7 @@
                 if (Math.abs(b.center.x - t.x) < 20 && b.bottom >= t.y - 6 && b.bottom <= t.y + 4) {
                     t.shut = true; t.img.setTexture('trapShut');
                     SFX.trapSnap();
-                    this.cameras.main.shake(180, 0.008);
+                    this.shake(180, 0.008);
                     this.kill('trap');
                 }
             }
@@ -1995,7 +2155,7 @@
                 bo.vy += 1800 * dt; bo.y += bo.vy * dt;
                 if (bo.y >= B.groundY - B.r) {
                     bo.y = B.groundY - B.r; bo.state = 'rolling'; bo.vx = 60;
-                    SFX.thud(); this.cameras.main.shake(380, 0.012);
+                    SFX.thud(); this.shake(380, 0.012);
                     this.dustFx.explode(30, bo.x, B.groundY);
                 }
             }
@@ -2012,7 +2172,7 @@
                 bo.x = Math.min(bo.x + 60 * dt, B.stopPitX + 6);
                 if (bo.y >= 618) {
                     bo.y = 618; bo.state = 'wedged';
-                    SFX.crash(); this.cameras.main.shake(500, 0.016);
+                    SFX.crash(); this.shake(500, 0.016);
                     this.dustFx.explode(40, bo.x, 560);
                     // la roca se queda encajada y sirve de puente
                     const z = this.add.zone(6090, 552 + 30, 140, 60);
@@ -2027,7 +2187,7 @@
             const near = clamp(1 - Math.abs(bo.x - px) / 900, 0, 1);
             SFX.loop('rumble', this.loopCfg.rumble);
             SFX.setLoop('rumble', bo.state === 'rolling' ? (0.4 + bo.vx / 252) * near * 1.4 : 0);
-            if (bo.state === 'rolling') this.cameras.main.shake(60, 0.0015 * near);
+            if (bo.state === 'rolling') this.shake(60, 0.0015 * near);
 
             if (alive && (bo.state === 'rolling' || bo.state === 'falling') && this.circleRect(bo.x, bo.y, B.r * 0.93, pl))
                 this.kill('boulder');
@@ -2139,14 +2299,14 @@
                     stab.tip[1] = lerp(sp.aimFrom[1], G + 6, k * k);
                     if (k >= 1) {
                         sp.phase = 'stuck'; sp.pt = 0;
-                        SFX.stab(); this.cameras.main.shake(120, 0.006);
+                        SFX.stab(); this.shake(120, 0.006);
                         this.dustFx.explode(7, sp.tx, G);
                         const trap = this.spiderTrap;
                         if (!trap.shut && Math.abs(trap.x - sp.tx) < 44) {
                             // ¡la pata cae en la trampa!
                             trap.shut = true; trap.keep = true; trap.img.setTexture('trapShut');
                             SFX.trapSnap(); SFX.screech();
-                            this.cameras.main.shake(500, 0.012);
+                            this.shake(500, 0.012);
                             sp.mode = 'caught'; sp.mt = 0;
                         } else if (alive && Math.abs(px - sp.tx) < 24 && b.bottom > G - 80) {
                             this.stabDeaths++;
@@ -2174,7 +2334,7 @@
                     this.tweens.add({ targets: trap.img, y: G + 6, rotation: 0.4, duration: 700, ease: 'Bounce.easeOut' });
                     stab.lost = true;
                     SFX.screech();
-                    this.cameras.main.shake(300, 0.01);
+                    this.shake(300, 0.01);
                     sp.mode = 'retreat'; sp.mt = 0;
                     this.spiderWounded = true;
                     this.barrierCollider.active = false;
@@ -2205,7 +2365,7 @@
                 });
                 if (k >= 1) {
                     sp.mode = 'wrap'; sp.mt = 0;
-                    SFX.thud(); SFX.screech(); this.cameras.main.shake(400, 0.012);
+                    SFX.thud(); SFX.screech(); this.shake(400, 0.012);
                     this.dustFx.explode(25, px + 60, G);
                     this.cocooned = true;
                 }
@@ -2299,7 +2459,7 @@
                 this.splashFx.explode(30, b.center.x, b.center.y);
                 this.shardFx.explode(8, b.center.x, b.center.y);
                 SFX.tear(); SFX.screech();
-                this.cameras.main.shake(250, 0.008);
+                this.shake(250, 0.008);
                 this.sp.mode = 'flee'; this.sp.mt = 0;
             }
         }
@@ -2433,6 +2593,8 @@
             if (!['play', 'ending', 'cocoon', 'grabbed'].includes(this.state)) return;
             this.state = 'dead';
             this.lastDeath = cause;
+            this.activeMem = null;
+            this.memPrompt.setAlpha(0);
             const b = this.player.body;
             const cam = this.cameras.main;
             cam.stopFollow();
@@ -2488,6 +2650,7 @@
             this.hidePlayer = false;
             this.deathPose = null;
             this.cocooned = false; this.cocoonWrap = 0;
+            this.activeMem = null; this.memGap = READ_GAP;
             this.state = 'play';
             this.cameras.main.startFollow(this.player, true, 0.075, 0.075, 0, CAM_OY);
             this.cameras.main.fadeIn(900, 0, 0, 0);
@@ -2649,15 +2812,15 @@
             this.epiUnderDoor = add(this.add.image(RX + 336, 560, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(0.9, 0.12).setAlpha(0.2), 11);
 
             // textos: lo que piensa (cursiva) y la voz de su mamá (desde la puerta)
-            this.epiText = add(this.smokeText(RX + 30, OY - 205, '', {
-                fontFamily: serif, fontStyle: 'italic', fontSize: '19px', color: '#141414', align: 'center', lineSpacing: 4
-            }).setOrigin(0.5).setAlpha(0), 13);
-            this.epiVoice = add(this.smokeText(RX + 300, OY - 215, '', {
-                fontFamily: serif, fontSize: '19px', color: '#0e0e0e', align: 'center'
-            }).setOrigin(0.5).setAlpha(0), 13);
+            this.epiText = add(this.smokeText(RX + 30, OY - 180, '', {
+                fontFamily: serif, fontStyle: 'italic', fontSize: '19px', align: 'center', lineSpacing: 4
+            }).setAlpha(0), 13);
+            this.epiVoice = add(this.smokeText(RX + 255, OY - 232, '', {
+                fontFamily: serif, fontSize: '19px', align: 'center'
+            }).setAlpha(0), 13);
             this.epiPrompt = add(this.smokeText(0, 0, '', {
-                fontFamily: serif, fontStyle: 'italic', fontSize: '14px', color: '#1c1c1c'
-            }).setOrigin(0.5).setAlpha(0), 13);
+                fontFamily: serif, fontStyle: 'italic', fontSize: '14px'
+            }).setAlpha(0), 13);
 
             // física de la habitación: suelo, paredes y la cama
             const solid = (x, y, w, h) => {
@@ -2685,14 +2848,14 @@
             this.zoomUI(ROOM_ZOOM);
 
             SFX.playMusic({ volume: 0.9, fade: 3 });
-            if (SFX.ambGain) SFX.ambGain.gain.setTargetAtTime(0.1, SFX.ctx.currentTime, 2);
+            if (SFX.ambGain && SFX.ctx) SFX.ambGain.gain.setTargetAtTime(0.1, SFX.ctx.currentTime, 2);
 
             // despertar: el blanco se disuelve en la mañana
             this.tweens.add({ targets: this.whiteout, alpha: 0, duration: 3200, ease: 'Sine.easeOut' });
             this.time.delayedCall(1800, () => this.epiSay(EPILOGUE.wake));
             this.time.delayedCall(4200, () => this.tweens.add({
                 targets: this, wake: 1, duration: 1700, ease: 'Sine.easeInOut',
-                onComplete: () => { this.state = 'epilogue'; this.touchUI.forEach(o => o.setVisible(true)); }
+                onComplete: () => { this.state = 'epilogue'; if (this.isTouch) this.touchUI.forEach(o => o.setVisible(true)); }
             }));
             this.time.delayedCall(7600, () => this.momCall());
         }
@@ -2700,17 +2863,20 @@
         /** Los objetos de pantalla fija también se ven afectados por el zoom: se compensan. */
         zoomUI(z) {
             const cx = VIEW_W / 2, cy = VIEW_H / 2;
-            [...this.touchUI, this.volIcon].forEach(o => {
+            const objs = [...this.touchUI, this.volIcon, this.toastText, this.vignetteImg, ...(this.panel ? this.panel.items : [])];
+            objs.forEach(o => {
                 if (!o) return;
-                if (o.baseX === undefined) { o.baseX = o.x; o.baseY = o.y; o.baseS = o.scaleX; }
-                o.setPosition(cx + (o.baseX - cx) / z, cy + (o.baseY - cy) / z).setScale(o.baseS / z);
+                if (o.baseX === undefined) { o.baseX = o.x; o.baseY = o.y; o.baseSX = o.scaleX; o.baseSY = o.scaleY; }
+                o.setPosition(cx + (o.baseX - cx) / z, cy + (o.baseY - cy) / z).setScale(o.baseSX / z, o.baseSY / z);
             });
+            if (this.panel) this.panel.refresh();
         }
 
         epiSay(text, hold = 3200) {
-            const t = this.epiText;
+            const t = this.epiText, RX = LEVEL.epilogue.x, OY = 560 - ART.ROOM.floor;
+            const px = this.player ? this.player.body.center.x : RX + 30;
             this.tweens.killTweensOf(t);
-            t.setText(text).setAlpha(0);
+            t.setPosition(clamp(px, RX - 140, RX + 230), OY - 180).setText(text, true).setAlpha(0);
             this.tweens.add({ targets: t, alpha: 0.9, duration: 900 });
             this.tweens.add({ targets: t, alpha: 0, duration: 900, delay: 900 + hold });
         }
@@ -2718,12 +2884,12 @@
         /** La mamá llama desde el otro lado de la puerta. */
         momCall() {
             if (!this.epi || this.epi.door) return;
-            const lines = EPILOGUE.calls;
+            const lines = EPILOGUE.calls, RX = LEVEL.epilogue.x, OY = 560 - ART.ROOM.floor;
             const t = this.epiVoice;
             SFX.knock();
             this.tweens.add({ targets: this.epiUnderDoor, alpha: 0.45, duration: 600, yoyo: true, hold: 1800 });
             this.tweens.killTweensOf(t);
-            t.setText(lines[Math.min(this.epi.calls, lines.length - 1)]).setAlpha(0);
+            t.setPosition(RX + 255, OY - 232).setText(lines[Math.min(this.epi.calls, lines.length - 1)], true).setAlpha(0);
             this.tweens.add({ targets: t, alpha: 0.95, duration: 700, delay: 500 });
             this.tweens.add({ targets: t, alpha: 0, duration: 900, delay: 4200 });
             this.epi.calls++;
@@ -2734,6 +2900,10 @@
             if (!this.epi || (this.state !== 'epilogue' && this.state !== 'outro')) return;
             const RX = LEVEL.epilogue.x, OY = 560 - ART.ROOM.floor, px = this.player.body.center.x, ep = this.epi;
             this.epiCaneGlow.setAlpha(ep.stick ? 0 : 0.3 + 0.1 * Math.sin(this.t * 2.2));
+            if (this.epiText && this.epiText.alpha > 0.02) {
+                const tx = clamp(px, RX - 140, RX + 260);
+                this.epiText.setPosition(lerp(this.epiText.x, tx, 1 - Math.exp(-dt * 4)), this.epiText.y);
+            }
 
             // si tarda, lo vuelven a llamar
             ep.idleT += dt;
@@ -2796,7 +2966,7 @@
             this.time.delayedCall(1400, () => {
                 const v = this.epiVoice;
                 this.tweens.killTweensOf(v);
-                v.setText(EPILOGUE.answer).setPosition(this.player.body.center.x, 560 - ART.ROOM.floor - 120).setAlpha(0);
+                v.setText(EPILOGUE.answer, true).setPosition(this.player.body.center.x, 560 - ART.ROOM.floor - 135).setAlpha(0);
                 this.tweens.add({ targets: v, alpha: 0.95, duration: 500 });
                 this.tweens.add({ targets: v, alpha: 0, duration: 800, delay: 2000 });
             });
@@ -2813,86 +2983,20 @@
         }
 
         /* =================================================================
-         * PANEL DE VOLUMEN  (tecla V o el icono ♪)
-         *   Tres canales: música, ambiente (viento, dron, crujidos) y efectos.
-         *   Los niveles se guardan en el navegador. Los cambios de la música
-         *   según la zona se mantienen: el panel solo cambia su volumen general.
+         * PANEL DE VOLUMEN Y PAUSA (tecla V o el icono ♪)
          * ================================================================= */
+        get panelOpen() { return !!(this.panel && this.panel.open); }
+
         createPanel() {
-            const serif = '"Cormorant Garamond", Georgia, serif';
-            const cx = VIEW_W / 2, cy = VIEW_H / 2, W = 520, H = 310;
-            const fix = o => o.setScrollFactor(0).setDepth(60);
-            this.panelOpen = false;
-            this.panelSel = 0;
-
-            this.volIcon = fix(this.add.text(VIEW_W - 34, 30, '♪', { fontFamily: serif, fontSize: '34px', color: '#d0d0d0' }))
-                .setOrigin(0.5).setAlpha(0.45).setDepth(55).setInteractive({ useHandCursor: true });
-            this.volIcon.on('pointerdown', () => this.togglePanel());
-
-            const items = [];
-            const bg = fix(this.add.rectangle(cx, cy, W, H, 0x000000, 0.85).setStrokeStyle(1, 0xffffff, 0.18));
-            bg.setInteractive();                                   // los toques dentro del panel no lo cierran
-            const shade = fix(this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x000000, 0.35).setOrigin(0)).setDepth(59).setInteractive();
-            shade.on('pointerdown', () => this.togglePanel());     // tocar fuera lo cierra
-            items.push(shade, bg);
-            items.push(fix(this.add.text(cx, cy - H / 2 + 42, 'Volumen', { fontFamily: serif, fontStyle: 'italic', fontSize: '36px', color: '#e0e0e0' }).setOrigin(0.5)));
-
-            const rows = [['music', 'Música'], ['amb', 'Ambiente'], ['sfx', 'Efectos']];
-            const barX = cx - 40, barW = 230;
-            this.panelRows = rows.map(([key, label], i) => {
-                const y = cy - 40 + i * 62;
-                const lab = fix(this.add.text(cx - 200, y, label, { fontFamily: serif, fontSize: '26px', color: '#e0e0e0' }).setOrigin(0, 0.5));
-                const track = fix(this.add.rectangle(barX, y, barW, 4, 0xffffff, 0.2).setOrigin(0, 0.5));
-                const fill = fix(this.add.rectangle(barX, y, barW, 4, 0xe0e0e0, 0.9).setOrigin(0, 0.5));
-                const knob = fix(this.add.circle(barX, y, 9, 0xe6e6e6));
-                const val = fix(this.add.text(barX + barW + 22, y, '', { fontFamily: serif, fontSize: '22px', color: '#bdbdbd' }).setOrigin(0, 0.5));
-                const hit = fix(this.add.zone(barX + barW / 2, y, barW + 40, 40).setInteractive({ useHandCursor: true }));
-                const setFromX = x => { this.panelSel = i; SFX.setVolume(key, clamp((x - barX) / barW, 0, 1)); this.refreshPanel(); };
-                hit.on('pointerdown', p => { this.panelDrag = setFromX; setFromX(p.x); });
-                items.push(lab, track, fill, knob, val, hit);
-                return { key, lab, fill, knob, val, barX, barW };
+            this.panel = new VolumePanel(this, {
+                hasPhysics: true,
+                onRetry: () => { if (this.state === 'play') this.kill('restart'); }
             });
-            this.input.on('pointermove', p => { if (this.panelDrag && p.isDown) this.panelDrag(p.x); });
-            this.input.on('pointerup', () => { this.panelDrag = null; });
-
-            items.push(fix(this.add.text(cx, cy + H / 2 - 34, this.isTouch ? 'toca fuera para cerrar' : '↑ ↓ elegir     ← → ajustar     V cerrar', {
-                fontFamily: serif, fontStyle: 'italic', fontSize: '19px', color: '#9a9a9a'
-            }).setOrigin(0.5)));
-            this.panelItems = items;
-            items.forEach(o => o.setVisible(false));
-            this.refreshPanel();
+            this.volIcon = this.panel.icon;
         }
 
-        refreshPanel() {
-            this.panelRows.forEach((r, i) => {
-                const v = SFX.vol[r.key];
-                r.fill.width = Math.max(0.001, r.barW * v);
-                r.knob.x = r.barX + r.barW * v;
-                r.val.setText(Math.round(v * 100) + '%');
-                r.lab.setAlpha(i === this.panelSel ? 1 : 0.55);
-                r.knob.setScale(i === this.panelSel ? 1.15 : 0.85);
-            });
-        }
-
-        togglePanel() {
-            SFX.init();
-            this.panelOpen = !this.panelOpen;
-            this.panelDrag = null;
-            this.panelItems.forEach(o => o.setVisible(this.panelOpen));
-            if (this.panelOpen) {
-                this.physics.pause(); this.tweens.pauseAll(); this.time.paused = true;
-                this.refreshPanel();
-            } else {
-                this.physics.resume(); this.tweens.resumeAll(); this.time.paused = false;
-            }
-        }
-
-        panelKey(dx, dy) {
-            if (!this.panelOpen) return;
-            if (dy) this.panelSel = (this.panelSel + dy + 3) % 3;
-            if (dx) { const r = this.panelRows[this.panelSel]; SFX.setVolume(r.key, Math.round((SFX.vol[r.key] + dx * 0.1) * 10) / 10); }
-            this.refreshPanel();
-        }
+        togglePanel() { this.panel.toggle(); }
+        panelKey(dx, dy) { this.panel.key(dx, dy); }
 
         /* =================================================================
          * BUCLE PRINCIPAL
@@ -2913,11 +3017,13 @@
             const f60 = dt * 60;
             if (this.state !== 'dead') this.updatePlayer(dt);
             else this.player.body.setVelocityX(this.player.body.velocity.x * Math.pow(0.92, f60));
-            this.updateHazards(dt);
-            this.updateStory(dt);
-            this.updateNight(dt);
-            this.updateCheckpoints();
-            this.updateEnding(dt);
+            if (!this.epi && this.state !== 'credits' && this.state !== 'leaving') {
+                this.updateHazards(dt);
+                this.updateStory(dt);
+                this.updateNight(dt);
+                this.updateCheckpoints();
+                this.updateEnding(dt);
+            }
             this.drawPlayer(dt);
 
             /* ---- cámara ----
@@ -2976,10 +3082,10 @@
             // grano + parpadeo de proyector antiguo (mismo ritmo de parpadeos por segundo a cualquier frecuencia)
             this.grain.tilePositionX = Math.random() * 256;
             this.grain.tilePositionY = Math.random() * 256;
-            this.flicker.setAlpha(Math.random() < 0.06 * f60 ? Math.random() * 0.05 : this.flicker.alpha * Math.pow(0.8, f60));
+            this.flicker.setAlpha(REDUCED_MOTION ? 0 : (Math.random() < 0.06 * f60 ? Math.random() * 0.05 : this.flicker.alpha * Math.pow(0.8, f60)));
             if (this.grade) {
                 const cm = this.grade.colorMatrix;
-                const v = 0.97 + Math.sin(t * 23) * 0.006 + (Math.random() - 0.5) * 0.012;
+                const v = REDUCED_MOTION ? 0.97 : 0.97 + Math.sin(t * 23) * 0.006 + (Math.random() - 0.5) * 0.012;
                 // La base (gris + contraste) se calcula una sola vez. El brillo solo escala las tres primeras
                 // columnas de la matriz, así que basta con copiar la base escalada: da exactamente los mismos
                 // números que reset() + grayscale() + contrast() + brightness(), sin crear arrays.
@@ -3016,10 +3122,10 @@
         // La cerca: caminan, cruzan una cerca rota, alguien llama a lo lejos… y corren.
         // Al salir, el niño sigue corriendo en el bosque y la roca cae detrás de él.
         cerca: {
-            width: 2400, kidX: 200, oldX: 400, fenceX: 960,
+            width: 2500, kidX: 200, oldX: 400, fenceX: 960,
             walk: 112, kidWalk: 170, kidRun: 300, oldRun: 315,
             voiceAt: 1380,          // el abuelo se detiene aquí (ya pasaron la cerca)
-            runFor: 760,            // lo que hay que correr hasta que todo se funde en blanco
+            runFor: 900,            // lo que hay que correr hasta que todo se funde en blanco
             intro: 'Había una cerca por aquí…',                 // en el bosque, junto a la cerca, antes de entrar
             lines: {
                 start: 'Él siempre sabía por dónde ir…',       // al empezar a caminar
@@ -3095,7 +3201,22 @@
     class Recuerdo extends Phaser.Scene {
         constructor() { super('Recuerdo'); }
 
-        init(data) { this.key = data.key; this.isTouch = !!data.isTouch; this.onEnd = data.onEnd; }
+        init(data) { this.key = data.key; this.isTouch = inputTouch = !!data.isTouch; this.onEnd = data.onEnd; }
+
+        shake(ms, amt) { if (!REDUCED_MOTION) this.cameras.main.shake(ms, amt); }
+
+        toast(msg) {
+            this.toastText.setText(msg).setAlpha(1);
+            this.tweens.killTweensOf(this.toastText);
+            this.tweens.add({ targets: this.toastText, alpha: 0, delay: 1200, duration: 800 });
+        }
+
+        setTouchMode(on) {
+            if (this.isTouch === on) return;
+            this.isTouch = inputTouch = on;
+            if (this.touchUI) this.touchUI.forEach(o => o.setVisible(on));
+            if (this.skipText) this.skipText.setText(on ? 'salir del recuerdo' : 'Esc  ·  salir del recuerdo');
+        }
 
         preload() {
             const T = this.textures;
@@ -3106,7 +3227,8 @@
         create() {
             const V = this.V = VIGNETTES[this.key];
             this.t = 0; this.done = false; this.phase = ''; this.phaseT = 0; this.idleT = 0;
-            this.smokes = []; this.said = {}; this.control = true; this.canAct = false; this.actLabel = '';
+            this.smokes = []; this.said = {}; this.shownAt = {}; this.lineQueue = []; this.curLine = null;
+            this.control = true; this.canAct = false; this.actLabel = '';
             const pose = () => ({ rot: 0, sit: 0, bend: 0, torsoA: 0, headTilt: 0, bounce: 0, brace: false, stick: true });
             this.kid = Object.assign(pose(), { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1 });   // y fija: la cámara solo lo sigue en horizontal
             this.old = Object.assign(pose(), { x: V.oldX, vx: 0, phase: 0, facing: 1 });
@@ -3162,55 +3284,102 @@
             this.white = this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0xf6f6f2).setOrigin(0).setScrollFactor(0).setAlpha(1);
             this.tweens.add({ targets: this.white, alpha: 0, duration: 1400, ease: 'Sine.easeOut' });
 
-            // salir del recuerdo cuando se quiera
-            const skip = this.add.text(VIEW_W - 28, 26, this.isTouch ? 'salir del recuerdo' : 'Esc  ·  salir del recuerdo', {
+            // salir del recuerdo cuando se quiera, sonido y controles adaptables
+            const skip = this.skipText = this.add.text(VIEW_W - 76, 26, this.isTouch ? 'salir del recuerdo' : 'Esc  ·  salir del recuerdo', {
                 fontFamily: serif, fontStyle: 'italic', fontSize: '18px', color: '#2a2a2a'
-            }).setOrigin(1, 0).setScrollFactor(0).setAlpha(0.5).setInteractive({ useHandCursor: true });
-            skip.on('pointerdown', () => this.finish(false));
-            this.keys = this.input.keyboard.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D' });
-            this.input.keyboard.on('keydown-ESC', () => this.finish(false));
-            const act = () => { if (this.canAct && !this.done) this.act(); };
-            ['keydown-E', 'keydown-ENTER', 'keydown-SPACE', 'keydown-UP', 'keydown-W'].forEach(ev => this.input.keyboard.on(ev, act));
+            }).setOrigin(1, 0).setScrollFactor(0).setAlpha(0.55).setInteractive({ useHandCursor: true });
+            skip.on('pointerdown', () => this.finish(false, 600, false));
+
+            this.toastText = this.add.text(28, VIEW_H - 24, '', {
+                fontFamily: serif, fontSize: '20px', fontStyle: 'italic', color: '#1a1a1a',
+                stroke: 'rgba(255,255,255,0.65)', strokeThickness: 3
+            }).setOrigin(0, 1).setScrollFactor(0).setDepth(52).setAlpha(0);
+
+            this.panel = new VolumePanel(this, { iconX: VIEW_W - 34, iconY: 28 });
+            this.panel.icon.setColor('#2a2a2a').setAlpha(0.6);
+
+            const kb = this.input.keyboard;
+            this.keys = kb.addKeys({ left: 'LEFT', right: 'RIGHT', a: 'A', d: 'D' });
+            kb.on('keydown-ESC', () => {
+                if (this.panel.open) this.panel.toggle();
+                else this.finish(false, 600, false);
+            });
+            kb.on('keydown-V', () => this.panel.toggle());
+            kb.on('keydown-M', () => this.toast(SFX.toggleMute() ? 'sonido apagado' : 'sonido encendido'));
+            kb.on('keydown-F', () => {
+                const sc = this.scale;
+                if (sc.isFullscreen) sc.stopFullscreen(); else sc.startFullscreen();
+            });
+            kb.on('keydown-UP', () => this.panel.key(0, -1));
+            kb.on('keydown-W', () => this.panel.key(0, -1));
+            kb.on('keydown-DOWN', () => this.panel.key(0, 1));
+            kb.on('keydown-S', () => this.panel.key(0, 1));
+            kb.on('keydown-LEFT', () => this.panel.key(-1, 0));
+            kb.on('keydown-A', () => this.panel.key(-1, 0));
+            kb.on('keydown-RIGHT', () => this.panel.key(1, 0));
+            kb.on('keydown-D', () => this.panel.key(1, 0));
+            kb.on('keydown', e => {
+                if (!['KeyV', 'KeyF', 'KeyM', 'Escape'].includes(e.code)) this.setTouchMode(false);
+            });
+            const act = () => { if (!this.panel.open && this.canAct && !this.done) this.act(); };
+            ['keydown-E', 'keydown-ENTER', 'keydown-SPACE', 'keydown-UP', 'keydown-W'].forEach(ev => kb.on(ev, act));
+            this.input.on('pointerdown', p => {
+                if (p.event && p.event.pointerType === 'touch') this.setTouchMode(true);
+            });
             this.input.addPointer(2);
-            if (this.isTouch) {
-                const mk = (x, label) => {
-                    this.add.circle(x, VIEW_H - 100, 58, 0x000000, 0.06).setScrollFactor(0).setStrokeStyle(2, 0x000000, 0.25);
-                    this.add.text(x, VIEW_H - 100, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#111' }).setOrigin(0.5).setAlpha(0.45).setScrollFactor(0);
-                };
-                mk(110, '←'); mk(250, '→');
-                // «…» para interactuar dentro del recuerdo (recoger moras)
-                this.actBtn = this.add.circle(VIEW_W - 120, VIEW_H - 100, 50, 0x000000, 0.06).setScrollFactor(0)
-                    .setStrokeStyle(2, 0x000000, 0.4).setAlpha(0).setInteractive();
-                this.actBtnT = this.add.text(VIEW_W - 120, VIEW_H - 108, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#111' })
-                    .setOrigin(0.5).setScrollFactor(0).setAlpha(0);
-                this.actBtn.on('pointerdown', act);
-            }
+
+            this.touchUI = [];
+            const mk = (x, label) => {
+                const c = this.add.circle(x, VIEW_H - 100, 58, 0x000000, 0.06).setScrollFactor(0).setStrokeStyle(2, 0x000000, 0.25);
+                const t = this.add.text(x, VIEW_H - 100, label, { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#111' }).setOrigin(0.5).setAlpha(0.45).setScrollFactor(0);
+                this.touchUI.push(c, t);
+            };
+            mk(110, '←'); mk(250, '→');
+            // «…» para interactuar dentro del recuerdo (recoger moras)
+            this.actBtn = this.add.circle(VIEW_W - 120, VIEW_H - 100, 50, 0x000000, 0.06).setScrollFactor(0)
+                .setStrokeStyle(2, 0x000000, 0.4).setAlpha(0).setInteractive();
+            this.actBtnT = this.add.text(VIEW_W - 120, VIEW_H - 108, '…', { fontFamily: 'Georgia, serif', fontSize: '42px', color: '#111' })
+                .setOrigin(0.5).setScrollFactor(0).setAlpha(0);
+            this.actBtn.on('pointerdown', act);
+            this.touchUI.push(this.actBtn, this.actBtnT);
+            this.touchUI.forEach(o => o.setVisible(this.isTouch));
 
             // la música se abre: el pasado suena más cerca
             SFX.setMusic(0.8, 6000, 1.2);
             this['start_' + this.key]();
         }
 
-        /** Un pensamiento del niño que pasa por la escena: se condensa, se queda un momento y se va. No detiene nada. */
+        /** Un pensamiento del niño que pasa por la escena: se condensa, espera en cola si hace falta y se va. */
         say(key) {
             const text = this.V.lines && this.V.lines[key];
             if (!text || this.said[key] || this.done) return;
             this.said[key] = true;
-            // si la anterior acaba de aparecer, esta espera su turno: dos pensamientos nunca se pisan
-            const wait = this.line ? 2.8 - (this.t - this.lineAt) : 0;
-            if (wait > 0) { this.time.delayedCall(wait * 1000, () => this.showLine(text)); return; }
-            this.showLine(text);
+            this.lineQueue.push({ key, text });
         }
 
-        showLine(text) {
-            if (this.done) return;
-            this.lineAt = this.t;
-            const after = this.line ? 420 : 0;      // la nueva aparece cuando la anterior ya se fue
-            if (this.line) { const old = this.line; this.tweens.killTweensOf(old); this.tweens.add({ targets: old, alpha: 0, duration: 400, onComplete: () => old.destroy() }); }
-            const t = this.line = new SmokeText(this, VIEW_W / 2, 190, text, { fontSize: '30px', dark: true }).setScrollFactor(0).setDepth(20).setAlpha(0);
-            const hold = 1800 + text.length * 45;
-            this.tweens.add({ targets: t, alpha: 0.9, duration: 700, delay: after });
-            this.tweens.add({ targets: t, alpha: 0, duration: 900, delay: after + 700 + hold, onComplete: () => { t.destroy(); if (this.line === t) this.line = null; } });
+        updateLines(dt) {
+            if (!this.curLine && this.lineQueue.length && !this.done) {
+                const { key, text } = this.lineQueue.shift();
+                const obj = new SmokeText(this, VIEW_W / 2, 190, text, { fontSize: '30px', dark: true })
+                    .setScrollFactor(0).setDepth(20).setAlpha(0);
+                const hold = obj.revealTime + Math.max(1.8, 1.0 + text.length * 0.045);
+                const c = this.curLine = { key, obj, age: 0, hold, fading: false };
+                this.shownAt[key] = this.t;
+                this.tweens.add({ targets: obj, alpha: 0.9, duration: 650 });
+            }
+            const c = this.curLine;
+            if (!c) return;
+            c.age += dt;
+            const minRead = c.obj.revealTime + 1.1;
+            const shouldFade = !c.fading && (c.age >= c.hold || (this.lineQueue.length > 0 && c.age >= minRead));
+            if (shouldFade) {
+                c.fading = true;
+                this.tweens.killTweensOf(c.obj);
+                this.tweens.add({
+                    targets: c.obj, alpha: 0, duration: this.lineQueue.length > 0 ? 380 : 850,
+                    onComplete: () => { c.obj.destroy(); if (this.curLine === c) this.curLine = null; }
+                });
+            }
         }
 
         readDir() {
@@ -3227,6 +3396,10 @@
         ease(dt, k) { return 1 - Math.exp(-dt * k); }
 
         update(time, delta) {
+            if (this.panel && this.panel.open) {
+                this.grain.tilePositionX = Math.random() * 256; this.grain.tilePositionY = Math.random() * 256;
+                return;
+            }
             const dt = Math.min(delta / 1000, 1 / 30), kid = this.kid, old = this.old;
             this.t += dt; this.phaseT += dt;
 
@@ -3240,6 +3413,7 @@
 
             /* ---- el guion de este recuerdo ---- */
             this['script_' + this.key](dt, dir);
+            this.updateLines(dt);
 
             kid.x = clamp(kid.x + kid.vx * dt, 60, this.V.width - 60);
             old.x += old.vx * dt;
@@ -3313,9 +3487,9 @@
             } else if (this.phase === 'voice') {
                 old.vx *= Math.exp(-dt * 6);
                 if (this.phaseT > 0.4 && !this.called1) { this.called1 = true; SFX.distantCall(); }
-                if (this.phaseT > 0.9) this.say('voice');
+                if (this.phaseT > 0.5) this.say('voice');
                 if (this.phaseT > 1.2) old.facing = -1;                          // se vuelve hacia la voz
-                if (this.phaseT > 2.0 && !this.called2) { this.called2 = true; SFX.distantCall(); this.cameras.main.shake(260, 0.003); }
+                if (this.phaseT > 2.0 && !this.called2) { this.called2 = true; SFX.distantCall(); this.shake(260, 0.003); }
                 if (this.phaseT > 2.6) {
                     this.setPhase('run'); this.runFrom = kid.x; old.facing = 1; SFX.memoryPage(); this.say('run');
                     this.maxV = V.kidRun; this.behind = 70; this.hintAfter = 1.2;
@@ -3324,8 +3498,8 @@
                 old.vx += ((gap > 320 ? 120 : V.oldRun) - old.vx) * this.ease(dt, 5);
                 SFX.setMusic(0.95, 12000, 0.8);
                 const k = clamp((kid.x - this.runFrom) / V.runFor, 0, 1);
-                if (!this.done) this.white.setAlpha(k * k * 0.85);
-                if (k >= 1) this.finish(true);
+                if (!this.done) this.white.setAlpha(Math.max(0, (k - 0.35) / 0.65) ** 2 * 0.85);
+                if (k >= 1 && (!this.shownAt.run || this.t - this.shownAt.run > 2.5)) this.finish(true);
             }
         }
 
@@ -3346,7 +3520,7 @@
                 kid.vx = V.runSpeed; old.vx = V.runSpeed;
                 if (kid.x >= V.fallAt) {
                     this.setPhase('fall'); kid.brace = true; old.brace = true;
-                    SFX.land(1); this.time.delayedCall(160, () => SFX.land(1)); this.cameras.main.shake(220, 0.006);
+                    SFX.land(1); this.time.delayedCall(160, () => SFX.land(1)); this.shake(220, 0.006);
                 }
             } else if (P === 'fall') {                             // tropiezan: se van de bruces, con las manos por delante
                 kid.vx *= Math.exp(-dt * 4); old.vx *= Math.exp(-dt * 4);
@@ -3444,8 +3618,8 @@
                 old.vx += ((gap > 200 ? 0 : V.walk) - old.vx) * this.ease(dt, 4);
                 old.facing = 1;
                 if (kid.x > V.logX + 380) this.say('sync');
-                if (this.said.sync && !this.syncAt) this.syncAt = this.t;
-                if (this.syncAt && this.t - this.syncAt > 3.2) this.finish(false, 2200);
+                if (this.shownAt.sync && !this.syncAt) this.syncAt = this.t;
+                if (this.syncAt && this.t - this.syncAt > 3.6) this.finish(false, 2200);
             }
         }
 
@@ -3491,7 +3665,7 @@
                 }
             } else if (P === 'end') {
                 this.leftGlow.setAlpha(lerp(this.leftGlow.alpha, 0, this.ease(dt, 1.5)));
-                if (T > 4.4) this.finish(false, 2600);
+                if (this.shownAt.end && this.t - this.shownAt.end > 4.2 && T > 4.4) this.finish(false, 2600);
             }
         }
 
@@ -3529,7 +3703,7 @@
                 this.dayShade.setAlpha(lerp(this.dayShade.alpha, 0.4, this.ease(dt, 0.6)));
                 kid.torsoA = lerp(kid.torsoA, 0, this.ease(dt, 1.2)); kid.facing = -1;
                 if (T > 2.6) this.say('end');
-                if (T > 7) this.finish(false, 2800);
+                if (this.shownAt.end && this.t - this.shownAt.end > 3.8 && T > 7) this.finish(false, 2800);
             }
             this.phoneGlow.setAlpha(lerp(this.phoneGlow.alpha, this.phoneOn ? 0.65 + 0.25 * Math.sin(this.t * 18) : 0, this.ease(dt, 8)));
         }
@@ -3694,14 +3868,14 @@
             }
         }
 
-        /** Todo se funde en blanco y se vuelve al bosque. ran: salió corriendo (el bosque sigue con esa carrera). */
-        finish(ran, dur) {
+        /** Todo se funde en blanco y se vuelve al bosque. ran: salió corriendo; completed: vivió el recuerdo entero. */
+        finish(ran, dur, completed = true) {
             if (this.done) return;
             this.done = true; this.canAct = false;
             this.tweens.killTweensOf(this.white);
             this.tweens.add({
                 targets: this.white, alpha: 1, duration: dur || (ran ? 350 : 900), ease: 'Sine.easeIn',
-                onComplete: () => { const cb = this.onEnd; this.scene.stop(); if (cb) cb(!!ran); }
+                onComplete: () => { const cb = this.onEnd; this.scene.stop(); if (cb) cb(!!ran, !!completed); }
             });
         }
     }

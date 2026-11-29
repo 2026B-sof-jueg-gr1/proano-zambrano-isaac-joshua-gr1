@@ -66,10 +66,11 @@ El estilo visual está inspirado en los plataformeros de silueta en blanco y neg
 1. Abre la carpeta en VS Code.
 2. Haz clic derecho en `mi-primer-juego/index.html` y elige **Open with Live Server**.
 
-Para pruebas, la URL acepta dos parámetros:
+Para pruebas, la URL acepta cuatro parámetros:
 - `?debug` muestra las cajas de colisión.
 - `?x=4000` empieza la partida en esa coordenada.
 - `?epilogo` empieza directamente en la habitación del final.
+- `?nofx` desactiva el filtro de cámara (`ColorMatrix`).
 
 ## Despliegue
 

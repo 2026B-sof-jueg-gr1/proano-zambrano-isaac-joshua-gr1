@@ -87,7 +87,6 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 ### Acto II · La araña: alejarse
 | Lugar | Páginas |
 |---|---|
-| Entrada al bosque de la araña (oscuro), x 6760, antes de que ataque | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
 | Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / quieto, como todo en mi habitación. |
 | **Luego (recuerdo vivido)**, x 8440, después de la araña | En el suelo, una luz pequeña vibra y zumba: *Esa luz… todos los domingos.* El recuerdo es en su cuarto, de noche: el niño, ya más grande, inclinado sobre el escritorio bajo la ventana. *Después, los días empezaron a llenarse.* Algo vibra sobre el escritorio y la única respuesta posible es *luego* (si no se contesta, se pierde sola). Pasan los días por la ventana. *Siempre había algo urgente, / algo que no podía esperar.* → *El próximo domingo, seguro.* → *Él sí podía esperar. / Eso pensé.* Después del último «luego» ya no vuelve a sonar: *Y un día dejó de sonar.* Al volver: *Hay «luegos» que ya no llegan.* |
 
@@ -115,7 +114,7 @@ La habitación de día, con las cortinas cerradas. *Ya es de día…* Su mamá l
 - **La puerta:** sin lo que brilla en la esquina, *Me falta algo…*; con ello, se abre y en la luz del pasillo está ella, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando… / y esta vez no voy a dejar pasar tanto tiempo.*
 
 ### Créditos (cuatro pantallas)
-1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 11*.
+1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 10*.
 2. **para mi abuelo**, sola y grande.
 3. *si alguna vez te sientes así, habla con alguien* · en Ecuador: línea 171, opción 6 (Ministerio de Salud Pública) · emergencias: 911.
 4. **Stay Alive** · `|-/`.

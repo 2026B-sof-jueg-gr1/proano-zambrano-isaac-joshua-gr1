@@ -42,6 +42,9 @@ jobs:
           for f in mi-primer-juego/*.js; do
             node --check "$f" && echo "ok  $f"
           done
+          # Verifica también el script embebido de la landing page
+          node -e "const fs=require('fs'),h=fs.readFileSync('index.html','utf8'),m=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)]; fs.writeFileSync('/tmp/landing.js', m.map(x=>x[1]).join('\n'));"
+          node --check /tmp/landing.js && echo "ok  index.html (inline)"
 
       - name: Archivos que cargan las páginas
         run: |
@@ -54,6 +57,13 @@ jobs:
           for f in mi-primer-juego/musica/umbral.mp3 mi-primer-juego/art.js index.html; do
             if [ -f "$f" ]; then echo "ok  $f"; else echo "::error::Falta $f"; falta=1; fi
           done
+          # Comprueba que el ?v= de art.js coincida entre la landing y el juego
+          v_root=$(grep -oE 'art\.js\?v=[0-9]+' index.html | head -n1)
+          v_game=$(grep -oE 'art\.js\?v=[0-9]+' mi-primer-juego/index.html | head -n1)
+          if [ "$v_root" != "$v_game" ]; then
+            echo "::error::Desajuste de versión entre index.html ($v_root) y mi-primer-juego/index.html ($v_game)"
+            falta=1
+          fi
           exit $falta
 
   publicar:

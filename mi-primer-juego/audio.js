@@ -345,8 +345,13 @@
             if (this.music) return this.music;
             const el = new Audio('musica/umbral.mp3?v=1');
             el.loop = true; el.preload = 'auto';
-            const m = this.music = { el, g: null, lp: null, vol: 0, cut: 20000, failed: false, timer: null };
-            el.addEventListener('error', () => { m.failed = true; });
+            const m = this.music = { el, g: null, lp: null, vol: 0, cut: 20000, failed: false, timer: null, endingPending: false };
+            const onFail = () => {
+                m.failed = true;
+                if (m.endingPending) { m.endingPending = false; this._endingChord(); }
+            };
+            el.addEventListener('error', onFail);
+            el.addEventListener('playing', () => { m.endingPending = false; });
             if (this.ctx && location.protocol !== 'file:') {
                 const src = this.ctx.createMediaElementSource(el);
                 m.lp = this.ctx.createBiquadFilter(); m.lp.type = 'lowpass'; m.lp.frequency.value = 20000; m.lp.Q.value = 0.5;
@@ -377,7 +382,10 @@
             const m = this._musicSetup();
             clearTimeout(m.stopT);
             if (restart) { try { m.el.currentTime = 0; } catch (e) {} }
-            if (m.el.paused) m.el.play().catch(() => { m.failed = true; });
+            if (m.el.paused) m.el.play().catch(() => {
+                m.failed = true;
+                if (m.endingPending) { m.endingPending = false; this._endingChord(); }
+            });
             m.el.muted = this.muted && !m.g;
             this._musicRamp(volume, fade);
             m.cut = muffled ? 650 : 20000;
@@ -410,20 +418,25 @@
         },
         musicPlaying() { return !!(this.music && !this.music.el.paused && !this.music.failed); },
 
+        _endingChord() {
+            if (!this.ctx) return;
+            const chord = [220, 277.2, 329.6, 440, 554.4];
+            chord.forEach((f, i) => {
+                this._tone({ freq: f, dur: 9, gain: 0.03, attack: 3 + i * 0.4, wet: 1, detune: -6 });
+                this._tone({ freq: f, dur: 9, gain: 0.03, attack: 3 + i * 0.4, wet: 1, detune: 6 });
+            });
+        },
+
         /** Final: vuelve el soundtrack completo. Si el MP3 no carga, suena el acorde sintetizado. */
         ending() {
             this.playMusic({ volume: 0.95, fade: 5, restart: true });
-            if (!this.music || this.music.failed) {
-                const chord = [220, 277.2, 329.6, 440, 554.4];
-                chord.forEach((f, i) => {
-                    this._tone({ freq: f, dur: 9, gain: 0.03, attack: 3 + i * 0.4, wet: 1, detune: -6 });
-                    this._tone({ freq: f, dur: 9, gain: 0.03, attack: 3 + i * 0.4, wet: 1, detune: 6 });
-                });
-            }
-            if (this.ambGain) this.ambGain.gain.setTargetAtTime(0.05, this.ctx.currentTime, 2);
+            if (this.music && !this.music.failed && !this.music.el.error) this.music.endingPending = true;
+            else this._endingChord();
+            if (this.ambGain && this.ctx) this.ambGain.gain.setTargetAtTime(0.05, this.ctx.currentTime, 2);
         },
         resetAmbience() {
-            if (this.ambGain) this.ambGain.gain.setTargetAtTime(0.32, this.ctx.currentTime, 1);
+            if (this.music) this.music.endingPending = false;
+            if (this.ambGain && this.ctx) this.ambGain.gain.setTargetAtTime(0.32, this.ctx.currentTime, 1);
         },
 
         /** Pestaña oculta (o el jugador cambió de ventana en itch.io): Phaser congela el juego,
