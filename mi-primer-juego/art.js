@@ -759,6 +759,26 @@
         return c;
     }
 
+    /* ---------- el tronco caído (recuerdo de la costumbre) ---------- */
+    function log() {
+        const S = 2, W = 300, H = 90, [c, g] = canvas(W * S, H * S), r = rng(57);
+        g.scale(S, S); g.fillStyle = '#050505'; g.strokeStyle = '#050505'; g.lineCap = 'round';
+        const by = H - 4;
+        g.beginPath();                                                    // el tronco, tumbado y un poco torcido
+        g.moveTo(22, by); g.quadraticCurveTo(18, by - 40, 40, by - 44);
+        g.quadraticCurveTo(150, by - 54, 268, by - 36); g.quadraticCurveTo(286, by - 20, 276, by); g.closePath(); g.fill();
+        g.lineWidth = 5; g.beginPath(); g.moveTo(120, by - 48); g.lineTo(104, by - 74); g.stroke();   // muñón de una rama
+        g.lineWidth = 3; g.beginPath(); g.moveTo(200, by - 44); g.lineTo(214, by - 62); g.stroke();
+        g.strokeStyle = 'rgba(70,70,70,0.9)'; g.lineWidth = 1.2;           // la corteza, apenas
+        for (let i = 0; i < 7; i++) { const x = 50 + i * 30 + r() * 10; g.beginPath(); g.moveTo(x, by - 40); g.quadraticCurveTo(x + 8, by - 24, x + 2, by - 6); g.stroke(); }
+        g.fillStyle = '#050505';
+        for (let x = 0; x < W; x += 3) {                                   // hierba
+            const bh = 3 + r() * 12;
+            g.beginPath(); g.moveTo(x - 1.5, by + 4); g.lineTo(x + (r() - 0.5) * 5, by - bh); g.lineTo(x + 1.5, by + 4); g.fill();
+        }
+        return c;
+    }
+
     /* ---------- la luz del pasado: bordes blancos y suaves, como una foto sobreexpuesta ---------- */
     function memoryLight(w, h) {
         const [c, g] = canvas(w, h);
@@ -775,6 +795,6 @@
     window.ART = {
         rng, sky, forestLayer, fog, lightRay, glow, grain, foreground, vignette, crate, trap, mace, boulder, dot, shard, levelChunks,
         ROOM, BED, CANE, roomBg, roomBed, cane, bramble, darkness, shade, shadowKid, CURTAIN, curtainPanel, MOTHER, mother,
-        FENCE, fence, memoryLight
+        FENCE, fence, memoryLight, log
     };
 })();

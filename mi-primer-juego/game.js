@@ -128,7 +128,9 @@
         // → los días que se llenan → el lugar vacío en el camino → lo que volvió sin él.
         memories: [
             { x: 650,  y: 560, stick: true, pages: [
-                'Lo reconocería en cualquier parte…',
+                'Lo reconocería en cualquier parte…'] },
+            // el tronco (recuerdo vivido): la costumbre. Si se pasa de largo, se cuenta con estas palabras
+            { x: 1320, y: 560, vignette: 'tronco', pages: [
                 'Él nunca quiso un bastón de verdad.\nEl bosque siempre le prestaba uno.',
                 'Y yo buscaba el mío, más pequeño…\npara que nuestros pasos sonaran igual.'] },
             { x: 2560, y: 540, bush: 'small', pages: [
@@ -171,7 +173,8 @@
         ],
         // Recuerdos vividos: objetos del bosque que abren una escena corta del pasado (ver VIGNETTES)
         //   top: altura de la invitación sobre el suelo · bush: el objeto es la zarza que ya está en el bosque
-        vignettes: [{ key: 'cerca', x: 5255, y: 560, top: 225 }, { key: 'moras', x: 6330, y: 560, top: 290, bush: true }],
+        vignettes: [{ key: 'tronco', x: 1320, y: 560, top: 200, img: 'log' }, { key: 'cerca', x: 5255, y: 560, top: 225 },
+                    { key: 'moras', x: 6330, y: 560, top: 290, bush: true }],
         // Epílogo: la habitación de día se monta aquí, a la derecha del nivel
         epilogue: { x: 14000 },
         // Última línea, sobre la pantalla blanca del final, antes de los créditos
@@ -217,6 +220,7 @@
     // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez.
     const THOUGHTS = {
         respawn: 'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
+        tronco:  'Desde entonces, nunca volví a caminar con las manos vacías.',
         cerca:   'Sin mirar atrás…',
         moras:   'Hay tardes que todavía saben a algo.',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
@@ -409,6 +413,7 @@
             add('shadeBlob', ART.shade(128));
             add('shadowKid', ART.shadowKid());
             add('fence', ART.fence());
+            add('log', ART.log());
             ART.levelChunks(LEVEL, 1024).forEach((ch, i) => add('chunk' + i, ch.canvas));
         }
 
@@ -871,7 +876,7 @@
             // objetos que abren un recuerdo vivido: brillan muy poco hasta que se viven
             this.vignettes = (L.vignettes || []).map(v => ({
                 ...v, lived: false,
-                img: v.bush ? null : this.add.image(v.x, v.y + 6, 'fence').setOrigin(0.5, 1).setScale(0.5).setDepth(9.5),
+                img: v.bush ? null : this.add.image(v.x, v.y + 6, v.img || 'fence').setOrigin(0.5, 1).setScale(0.5).setDepth(9.5),
                 glow: this.add.image(v.x, v.y - (v.bush ? 70 : 40), 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(9.6).setScale(v.bush ? 2.2 : 1.3).setAlpha(0),
                 intro: VIGNETTES[v.key].intro ? this.smokeText(v.x, v.y - v.top, VIGNETTES[v.key].intro, { fontSize: '30px' }).setAlpha(0) : null
             }));
@@ -2966,6 +2971,20 @@
                 end:   'Ninguno de los dos tuvo prisa por volver.'
             }
             // al volver al bosque: THOUGHTS.moras
+        },
+        // El tronco: la costumbre. Él sale sin nada en las manos y el bosque le presta una rama;
+        // el niño busca la suya, más pequeña, y echan a andar juntos.
+        tronco: {
+            width: 2100, kidX: 200, oldX: 380, logX: 900,
+            walk: 95, kidWalk: 160,
+            intro: 'Siempre empezábamos por aquí…',
+            lines: {
+                start: 'Nunca salía con nada en las manos.',
+                pick:  'El bosque siempre le prestaba uno.',
+                kid:   'Yo buscaba el mío, más pequeño…',
+                sync:  '…para que nuestros pasos sonaran igual.'
+            }
+            // al volver al bosque: THOUGHTS.tronco
         }
     };
 
@@ -2984,8 +3003,9 @@
             const V = this.V = VIGNETTES[this.key];
             this.t = 0; this.done = false; this.phase = ''; this.phaseT = 0; this.idleT = 0;
             this.smokes = []; this.said = {}; this.control = true; this.canAct = false; this.actLabel = '';
-            this.kid = { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1, rot: 0 };     // y fija: la cámara solo lo sigue en horizontal
-            this.old = { x: V.oldX, vx: 0, phase: 0, facing: 1, rot: 0 };
+            const pose = () => ({ rot: 0, sit: 0, bend: 0, torsoA: 0, headTilt: 0, bounce: 0, brace: false, stick: true });
+            this.kid = Object.assign(pose(), { x: V.kidX, y: VIEW_H / 2, vx: 0, phase: 0, facing: 1 });   // y fija: la cámara solo lo sigue en horizontal
+            this.old = Object.assign(pose(), { x: V.oldX, vx: 0, phase: 0, facing: 1 });
             const cam = this.cameras.main;
             cam.setBounds(0, 0, V.width, VIEW_H);
             cam.startFollow(this.kid, true, 0.06, 0.06, -170, 0);
@@ -3004,6 +3024,10 @@
                 this.treeGlow = this.add.image(V.treeX, MEM_GROUND - 140, 'glow').setScale(3.2).setAlpha(0.35);
                 // un poco gris, como más al fondo: así las siluetas negras se leen delante de él
                 this.add.image(V.treeX, MEM_GROUND + 10, 'brambleBig').setOrigin(0.5, 1).setScale(1.7).setAlpha(0.6);
+            }
+            if (V.logX) {                             // el tronco caído y, en el suelo, unas ramitas
+                this.add.image(V.logX, MEM_GROUND + 8, 'log').setOrigin(0.5, 1).setScale(0.55).setAlpha(0.6);  // gris: más al fondo
+                this.twigs = [[140, 46, -0.1], [168, 30, 0.2], [192, 38, -0.25], [214, 26, 0.12]];            // pasado el tronco, donde se detiene el niño
             }
             // luz suave detrás del niño cuando hay algo oscuro detrás (para que no se pierda)
             this.kidLight = this.add.image(0, 0, 'glow').setScale(0.9, 1.15).setAlpha(0);
@@ -3104,12 +3128,20 @@
             if (this.actBtn) { const a = lerp(this.actBtn.alpha, showAct ? 1 : 0, this.ease(dt, 8)); this.actBtn.setAlpha(a); this.actBtnT.setAlpha(a * 0.8); }
 
             /* ---- dibujo ---- */
-            const nearTree = this.V.treeX && Math.abs(kid.x - this.V.treeX) < 230;
+            const dark = this.V.treeX || this.V.logX;              // algo oscuro detrás: el árbol o el tronco
+            const nearTree = dark && Math.abs(kid.x - dark) < 260;
             this.kidLight.setPosition(kid.x, MEM_GROUND - 40)
                 .setAlpha(lerp(this.kidLight.alpha, nearTree && !this.done ? 0.85 : 0, this.ease(dt, 4)));
             const g = this.g; g.clear();
             this.drawWalker(g, old, 136, true);
             this.drawWalker(g, kid, 74, false);
+            if (this.twigs) {                                               // las ramitas del suelo
+                g.lineStyle(3, 0x070707, 1);
+                for (const [dx, len, a] of this.twigs) {
+                    const x0 = this.V.logX + dx, y0 = MEM_GROUND + 1;
+                    g.lineBetween(x0, y0, x0 + Math.cos(a) * len, y0 - Math.abs(Math.sin(a)) * len * 0.3 - 2);
+                }
+            }
             for (let i = this.berries.length - 1; i >= 0; i--) {             // moras volando hacia la mano
                 const b = this.berries[i]; b.t += dt * 1.8;
                 if (b.t >= 1) { this.berries.splice(i, 1); continue; }
@@ -3173,27 +3205,38 @@
         }
 
         script_moras(dt) {
-            const V = this.V, kid = this.kid, old = this.old, P = this.phase, T = this.phaseT;
+            const V = this.V, kid = this.kid, old = this.old, P = this.phase, T = this.phaseT, e = k => this.ease(dt, k);
             if (P === 'run') {                                     // siguen corriendo, como si escaparan todavía
                 kid.vx = V.runSpeed; old.vx = V.runSpeed;
-                if (kid.x >= V.fallAt) { this.setPhase('fall'); SFX.land(1); this.time.delayedCall(140, () => SFX.land(1)); this.cameras.main.shake(220, 0.006); }
-            } else if (P === 'fall') {                             // tropiezan y caen los dos
-                kid.vx *= Math.exp(-dt * 5); old.vx *= Math.exp(-dt * 5);
-                kid.rot = lerp(kid.rot, 1.42, this.ease(dt, 9));
-                if (T > 0.12) old.rot = lerp(old.rot, 1.3, this.ease(dt, 7));
+                if (kid.x >= V.fallAt) {
+                    this.setPhase('fall'); kid.brace = true; old.brace = true;
+                    SFX.land(1); this.time.delayedCall(160, () => SFX.land(1)); this.cameras.main.shake(220, 0.006);
+                }
+            } else if (P === 'fall') {                             // tropiezan: se van de bruces, con las manos por delante
+                kid.vx *= Math.exp(-dt * 4); old.vx *= Math.exp(-dt * 4);
+                kid.rot = lerp(kid.rot, 1.45, e(10));
+                if (T > 0.16) old.rot = lerp(old.rot, 1.36, e(8));
                 if (T > 0.9) { this.setPhase('still'); SFX.setMusic(0.3, 800, 0.5); }
-            } else if (P === 'still') {                            // silencio
+            } else if (P === 'still') {                            // silencio, en el suelo
                 kid.vx = old.vx = 0;
                 if (T > 0.5) this.say('fall');
-                if (T > 2.2) { this.setPhase('laugh'); SFX.setMusic(0.98, 15000, 0.7); }
-            } else if (P === 'laugh') {                            // la risa: los cuerpos tiemblan y la música se abre
-                const shake = Math.sin(this.t * 17) * 0.035 + Math.sin(this.t * 11) * 0.02;
-                kid.rot = 1.42 + shake; old.rot = 1.3 + shake * 0.8;
+                if (T > 2.3) { this.setPhase('situp'); kid.brace = false; old.brace = false; }
+            } else if (P === 'situp') {                            // se dan la vuelta y se quedan sentados en el suelo
+                kid.rot = lerp(kid.rot, 0, e(5)); kid.sit = lerp(kid.sit, 1, e(5));
+                if (T > 0.25) { old.rot = lerp(old.rot, 0, e(4)); old.sit = lerp(old.sit, 1, e(4)); }
+                old.facing = -1;                                   // se miran
+                if (T > 1.1) { kid.rot = old.rot = 0; kid.sit = old.sit = 1; this.setPhase('laugh'); SFX.setMusic(0.98, 15000, 0.7); }
+            } else if (P === 'laugh') {                            // la risa: se echan hacia atrás, se sacuden, se agarran la barriga
+                const k = clamp(T / 0.6, 0, 1) * (1 - clamp((T - 3.6) / 0.6, 0, 1));
+                const a = Math.sin(this.t * 13), b = Math.sin(this.t * 11 + 1.2);
+                kid.torsoA = (-0.3 + a * 0.16) * k; kid.headTilt = (0.55 + a * 0.18) * k;
+                old.torsoA = (-0.22 + b * 0.12) * k; old.headTilt = (0.45 + b * 0.15) * k;
+                kid.bounce = Math.abs(a) * 3 * k; old.bounce = Math.abs(b) * 3.5 * k;
                 if (T > 0.4) this.say('laugh');
-                if (T > 3.2) this.setPhase('rise');
+                if (T > 4.2) this.setPhase('rise');
             } else if (P === 'rise') {                             // se levantan
-                kid.rot = lerp(kid.rot, 0, this.ease(dt, 4)); old.rot = lerp(old.rot, 0, this.ease(dt, 3));
-                if (T > 1.3) { kid.rot = old.rot = 0; this.setPhase('walk'); this.control = true; }
+                for (const w of [kid, old]) { w.sit = lerp(w.sit, 0, e(4)); w.torsoA = lerp(w.torsoA, 0, e(5)); w.headTilt = lerp(w.headTilt, 0, e(5)); w.bounce = 0; }
+                if (T > 1.2) { kid.sit = old.sit = kid.torsoA = old.torsoA = kid.headTilt = old.headTilt = 0; old.facing = 1; this.setPhase('walk'); this.control = true; }
             } else if (P === 'walk' || P === 'pick') {             // el árbol de moras: él se adelanta y se queda ahí
                 const goal = V.treeX + 70, arrived = old.x >= goal - 2;
                 old.vx = arrived ? 0 : (old.x - kid.x > 260 ? 0 : V.walk);
@@ -3210,50 +3253,134 @@
             if (this.treeGlow) this.treeGlow.setAlpha(lerp(this.treeGlow.alpha, 0.3 + 0.08 * Math.sin(this.t * 1.6), this.ease(dt, 2)));
         }
 
-        /** Interactuar dentro del recuerdo (por ahora: recoger una mora). */
-        act() {
-            if (this.key !== 'moras' || this.picked >= this.V.picks) return;
-            this.picked++;
-            SFX.berry(this.picked);
-            this.berries.push({ x: this.V.treeX + (Math.random() - 0.5) * 120, y: MEM_GROUND - 120 - Math.random() * 90, t: 0 });
-            if (this.treeGlow) this.treeGlow.setAlpha(0.6);
-            this.kid.facing = Math.sign(this.V.treeX - this.kid.x) || 1;
+        /* ------------------------------------------------------------------
+         * Guion: el tronco (la costumbre)
+         *   Él sale con las manos vacías, se agacha junto a un tronco caído y
+         *   recoge una rama del suelo. El niño busca la suya, más pequeña, y
+         *   echan a andar juntos: sus pasos y los golpecitos suenan a la vez.
+         * ------------------------------------------------------------------ */
+        start_tronco() {
+            this.setPhase('walk'); this.maxV = this.V.kidWalk; this.behind = 36; this.hintAfter = 3;
+            this.old.stick = false; this.kid.stick = false; this.kidPick = null;
+            this.time.delayedCall(1300, () => this.say('start'));
         }
 
-        /** Avanza el ciclo del paso; el niño hace sonar sus pasos. */
+        script_tronco(dt) {
+            const V = this.V, kid = this.kid, old = this.old, P = this.phase, T = this.phaseT, gap = old.x - kid.x;
+            const spot = V.logX + 180;                             // donde están las ramitas
+            if (P === 'walk') {                                    // él va delante, sin nada en las manos
+                const goal = V.logX + 250, arrived = old.x >= goal - 2, wait = gap > 330;   // al otro lado del tronco
+                old.vx += ((arrived || wait ? 0 : V.walk) - old.vx) * this.ease(dt, 4);
+                old.facing = wait && this.phaseT > 1 ? -1 : 1;
+                if (arrived && !wait) { old.vx = 0; this.setPhase('bend'); }
+            } else if (P === 'bend') {                             // se agacha, recoge una rama y la prueba en el suelo
+                old.vx = 0;
+                old.bend = T < 0.6 ? lerp(old.bend, 1, this.ease(dt, 8)) : lerp(old.bend, 0, this.ease(dt, 6));
+                if (T > 0.5 && !old.stick) { old.stick = true; SFX.step(); }
+                if (T > 0.9) this.say('pick');
+                if (T > 1.5 && !this.tap1) { this.tap1 = true; SFX.tick(); }
+                if (T > 1.85 && !this.tap2) { this.tap2 = true; SFX.tick(); }
+                if (T > 2.3) { old.bend = 0; this.setPhase('wait'); }
+            } else if (P === 'wait') {                             // lo espera: ahora le toca al niño
+                old.vx = 0; old.facing = -1;
+                const near = Math.abs(kid.x - spot) < 75 && !kid.stick && this.kidPick === null;
+                this.canAct = near; this.actLabel = 'buscar el tuyo'; this.actX = spot;
+                if (this.kidPick !== null) {
+                    this.kidPick += dt;
+                    kid.bend = this.kidPick < 0.5 ? lerp(kid.bend, 1, this.ease(dt, 9)) : lerp(kid.bend, 0, this.ease(dt, 7));
+                    if (this.kidPick > 0.45 && !kid.stick) { kid.stick = true; this.twigs.pop(); SFX.berry(2); }
+                    if (this.kidPick > 1.1) { kid.bend = 0; this.control = true; this.setPhase('together'); this.say('kid'); old.facing = 1; }
+                }
+            } else if (P === 'together') {                         // echan a andar juntos
+                old.vx += ((gap > 200 ? 0 : V.walk) - old.vx) * this.ease(dt, 4);
+                old.facing = 1;
+                if (kid.x > V.logX + 380) this.say('sync');
+                if (this.said.sync && !this.syncAt) this.syncAt = this.t;
+                if (this.syncAt && this.t - this.syncAt > 3.2) this.finish(false, 2200);
+            }
+        }
+
+        /** Interactuar dentro del recuerdo: recoger una mora, o buscar el palo propio. */
+        act() {
+            if (this.key === 'moras') {
+                if (this.picked >= this.V.picks) return;
+                this.picked++;
+                SFX.berry(this.picked);
+                this.berries.push({ x: this.V.treeX + (Math.random() - 0.5) * 120, y: MEM_GROUND - 120 - Math.random() * 90, t: 0 });
+                if (this.treeGlow) this.treeGlow.setAlpha(0.6);
+                this.kid.facing = Math.sign(this.V.treeX - this.kid.x) || 1;
+            } else if (this.key === 'tronco') {
+                if (this.kid.stick || this.kidPick !== null) return;
+                this.kidPick = 0; this.control = false; this.kid.vx = 0; this.canAct = false;
+                this.kid.facing = Math.sign(this.V.logX + 180 - this.kid.x) || 1;
+            }
+        }
+
+        /** Avanza el ciclo del paso; el niño hace sonar sus pasos (y, junto a él, los golpecitos de los dos palos). */
         stepWalker(w, dt, steps) {
             const before = Math.floor(w.phase / Math.PI);
             w.phase += Math.abs(w.vx) * dt * (steps ? 0.075 : 0.05);
-            if (steps && w.rot < 0.2 && Math.abs(w.vx) > 30 && Math.floor(w.phase / Math.PI) !== before) SFX.step();
+            if (steps && w.rot < 0.2 && !w.sit && Math.abs(w.vx) > 30 && Math.floor(w.phase / Math.PI) !== before) {
+                SFX.step();
+                if (this.phase === 'together') SFX.tick();
+            }
         }
 
         /**
-         * Una silueta que camina: piernas y brazos que se balancean, el torso inclinado y lo que lleva en la mano.
-         * w.rot la inclina desde los pies (caerse, quedarse tumbado riendo, levantarse).
+         * Una silueta: piernas y brazos que se balancean, el torso inclinado y lo que lleva en la mano.
+         *   rot: se inclina desde los pies (caerse de bruces) · brace: las manos por delante al caer
+         *   sit: sentado en el suelo · bend: agachado a recoger algo · torsoA / headTilt / bounce: la risa
+         *   stick: false si no lleva nada en la mano
          */
         drawWalker(g, w, H, old) {
             const C = 0x050505, f = w.facing, y = MEM_GROUND + 2, px0 = w.x;
+            const sit = w.sit || 0, bend = w.bend || 0;
             const cr = Math.cos(w.rot * f), sr = Math.sin(w.rot * f);
             const R = (x, yy) => { const dx = x - px0, dy = yy - y; return [px0 + dx * cr - dy * sr, y + dx * sr + dy * cr]; };
             const line = (a, b, wdt) => { const p = R(a[0], a[1]), q = R(b[0], b[1]); g.lineStyle(wdt, C, 1); g.lineBetween(p[0], p[1], q[0], q[1]); };
-            const run = clamp(Math.abs(w.vx) / (old ? 315 : 300), 0, 1), moving = clamp(Math.abs(w.vx) / 40, 0, 1) * (w.rot > 0.3 ? 0 : 1);
+            const up = w.rot < 0.3 ? 1 : 0, free = up * (1 - Math.max(sit, bend));
+            const run = clamp(Math.abs(w.vx) / (old ? 315 : 300), 0, 1) * up, moving = clamp(Math.abs(w.vx) / 40, 0, 1) * free;
             const amp = (0.22 + 0.42 * run) * moving, s = Math.sin(w.phase) * amp;
             const legL = H * 0.46, bodyL = H * 0.32, headR = H * (old ? 0.08 : 0.1), lw = H * (old ? 0.075 : 0.085);
-            const bob = Math.abs(Math.sin(w.phase)) * H * 0.02 * moving;
-            const hx = w.x, hy = y - legL * Math.cos(amp * 0.6) - bob;
-            const lean = (old ? 0.22 : 0.04) + run * 0.22 * (w.rot > 0.3 ? 0 : 1);
+            const bob = Math.abs(Math.sin(w.phase)) * H * 0.02 * moving + (w.bounce || 0);
+            // la cadera: de pie, agachado o sentado en el suelo
+            const hyStand = y - legL * Math.cos(amp * 0.6) - bob - bend * legL * 0.2;
+            const hx = lerp(w.x, w.x - f * legL * 0.3, sit), hy = lerp(hyStand, y - lw * 0.7 - (w.bounce || 0), sit);
+            const lean = ((old ? 0.22 : 0.04) + run * 0.22) * (1 - sit) + bend * 1.05 + (w.torsoA || 0);
             const nx = hx + Math.sin(lean) * bodyL * f, ny = hy - Math.cos(lean) * bodyL;
-            for (const a of [s, -s]) line([hx, hy], [hx + Math.sin(a) * legL * f, hy + Math.cos(a) * legL], lw);   // piernas
+            // piernas (con rodilla cuando se agacha o se sienta)
+            [s, -s].forEach((a, i) => {
+                const fx0 = hx + Math.sin(a) * legL * f, fy0 = Math.min(y, hy + Math.cos(a) * legL);
+                if (sit < 0.02 && bend < 0.02) { line([hx, hy], [fx0, fy0], lw); return; }
+                const kx = lerp(lerp((hx + fx0) / 2, hx + f * legL * (0.32 + i * 0.05), bend), hx + f * legL * (0.42 + i * 0.07), sit);
+                const ky = lerp(lerp((hy + fy0) / 2, hy + legL * 0.42, bend), hy - legL * (0.22 - i * 0.08), sit);
+                const fx = lerp(lerp(fx0, hx + f * legL * (0.06 + i * 0.12), bend), hx + f * legL * (0.86 + i * 0.08), sit);
+                const fy = lerp(lerp(fy0, y, bend), y, sit);
+                line([hx, hy], [kx, ky], lw); line([kx, ky], [fx, fy], lw);
+            });
             line([hx, hy], [nx, ny], lw * 1.5);                                                                  // torso
-            const hc = R(nx + f * headR * 0.5, ny - headR * 1.05);
-            g.fillStyle(C, 1); g.fillCircle(hc[0], hc[1], headR);                                                // cabeza
-            if (old) line([nx + f * headR * 0.5 - headR * 1.3, ny - headR * 1.65], [nx + f * headR * 0.5 + headR * 1.3, ny - headR * 1.65], headR * 0.55); // gorra
-            const armL = H * 0.27;
-            line([nx, ny + 3], [nx - Math.sin(s * 1.2) * armL * f, ny + 3 + Math.cos(s * 1.2) * armL], lw * 0.85);  // brazo de atrás
-            // el brazo de delante lleva lo suyo, apoyado en el suelo (si está de pie)
-            const hxF = nx + f * armL * (0.55 + run * 0.15), hyF = ny + armL * 0.75;
-            line([nx, ny + 3], [hxF, hyF], lw * 0.85);
-            line([hxF - f * 2, hyF - H * 0.08], [hxF + f * H * (0.05 + Math.sin(w.phase) * 0.04 * moving), y], old ? 4.5 : 3.2);
+            // la cabeza (al reír se echa hacia atrás) y la gorra
+            const th = -(w.headTilt || 0) * f, ct = Math.cos(th), st = Math.sin(th);
+            const off = (ox, oy) => [nx + ox * ct - oy * st, ny + ox * st + oy * ct];
+            const hc = R(...off(f * headR * 0.5, -headR * 1.05));
+            g.fillStyle(C, 1); g.fillCircle(hc[0], hc[1], headR);
+            if (old) line(off(f * headR * 0.5 - headR * 1.3, -headR * 1.65), off(f * headR * 0.5 + headR * 1.3, -headR * 1.65), headR * 0.55);
+            // brazos
+            const armL = H * 0.27, sh = [nx, ny + 3];
+            let back, front;
+            if (w.brace) { back = [nx + f * armL * 0.8, ny + armL * 0.55]; front = [nx + f * armL * 0.95, ny + armL * 0.3]; }      // las manos por delante
+            else if (sit > 0.4) {                                                                                         // agarrándose la barriga
+                const mx = (hx + nx) / 2 + f * armL * 0.4, my = (hy + ny) / 2 + armL * 0.05;
+                back = [mx - f * 5, my + 3]; front = [mx + f * 5, my - 2];
+            } else if (bend > 0.3) { back = [nx - f * armL * 0.15, ny + armL * 0.95]; front = [nx + f * armL * 0.3, ny + armL * 0.98]; } // hacia el suelo
+            else { back = [nx - Math.sin(s * 1.2) * armL * f, ny + 3 + Math.cos(s * 1.2) * armL]; front = [nx + f * armL * (0.55 + run * 0.15), ny + armL * 0.75]; }
+            line(sh, back, lw * 0.85); line(sh, front, lw * 0.85);
+            // lo que lleva en la mano (en el suelo, a su lado, si se cayó o está sentado)
+            if (w.stick !== false) {
+                const sw = old ? 4.5 : 3.2;
+                if (sit > 0.4 || w.brace || w.rot > 0.3) line([hx - f * H * 0.1, y - 1], [hx + f * H * 0.5, y - 4], sw);
+                else line([front[0] - f * 2, front[1] - H * 0.08], [front[0] + f * H * (0.05 + Math.sin(w.phase) * 0.04 * moving), y], sw);
+            }
         }
 
         /** Todo se funde en blanco y se vuelve al bosque. ran: salió corriendo (el bosque sigue con esa carrera). */

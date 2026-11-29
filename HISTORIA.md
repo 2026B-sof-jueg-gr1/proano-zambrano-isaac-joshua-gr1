@@ -73,7 +73,9 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 
 | Lugar | Páginas |
 |---|---|
-| Al recogerlo (x 650) | Lo reconocería en cualquier parte… → Él nunca quiso un bastón de verdad. / El bosque siempre le prestaba uno. → Y yo buscaba el mío, más pequeño… / para que nuestros pasos sonaran igual. |
+| Al recogerlo (x 650) | Lo reconocería en cualquier parte… |
+| **El tronco (recuerdo vivido)**, x 1320 | Invitación: *Siempre empezábamos por aquí…* Él camina delante con las manos vacías: *Nunca salía con nada en las manos.* Se agacha al otro lado de un tronco caído y recoge una rama; la prueba en el suelo. *El bosque siempre le prestaba uno.* Se vuelve y espera: el jugador busca el suyo entre las ramitas (*E · buscar el tuyo*). *Yo buscaba el mío, más pequeño…* Echan a andar juntos; los pasos y los golpecitos suenan a la vez: *…para que nuestros pasos sonaran igual.* Al volver: *Desde entonces, nunca volví a caminar con las manos vacías.* |
+| Si se pasa de largo el tronco | Él nunca quiso un bastón de verdad. / El bosque siempre le prestaba uno. → Y yo buscaba el mío, más pequeño… / para que nuestros pasos sonaran igual. |
 | Zarza, zona de la caja | Los domingos tenían otro olor. → Había días de muchas voces, / de risas que se adelantaban por el sendero… → …y días de solo dos pares de pasos, / y un silencio que no hacía falta llenar. |
 | Zarza, antes del estanque | Él nunca tenía prisa. → Yo aprendí a ir a su ritmo… / o eso me gusta creer. |
 | **La cerca (recuerdo vivido)**, justo antes de la roca | Caminan por el bosque; él delante, el niño detrás con el suyo. Cruzan una cerca rota. Una voz a lo lejos… y corren. Al volver, el niño sigue corriendo y la roca cae detrás de él: *Sin mirar atrás…* |
@@ -113,7 +115,7 @@ La habitación de día, con las cortinas cerradas. *Ya es de día…* Su mamá l
 - **La puerta:** sin lo que brilla en la esquina, *Me falta algo…*; con ello, se abre y en la luz del pasillo está ella, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando… / y esta vez no voy a dejar pasar tanto tiempo.*
 
 ### Créditos (cuatro pantallas)
-1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 11*.
+1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 12*.
 2. **para mi abuelo**, sola y grande.
 3. *si alguna vez te sientes así, habla con alguien* · en Ecuador: línea 171, opción 6 (Ministerio de Salud Pública) · emergencias: 911.
 4. **Stay Alive** · `|-/`.
