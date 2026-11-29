@@ -43,10 +43,14 @@ El hilo de *Redecorate* atraviesa todo: el niño empieza preguntándose si deber
 - **Los recuerdos tienen páginas.** La primera aparece sola al pasar cerca con la rama (disparador por lugar). Las siguientes llegan con **E** / **Enter** / un toque en la mitad de arriba de la pantalla, o **solas si el niño se queda quieto** junto al recuerdo: detenerse es recordar.
 - **Nadie se pierde un texto por ir rápido.** Cuando un recuerdo despierta, se queda en pantalla el tiempo de leerlo (`READ_BASE` + `READ_PER_CHAR` por letra) y, si el jugador sigue caminando, se desliza hasta el borde de la pantalla en vez de quedarse atrás.
 - **Se puede leer al propio ritmo.** Cada línea llega como humo que se condensa (`SMOKE_REVEAL`); la primera pulsación la completa al instante y la siguiente pasa de página. En la habitación funciona igual con cualquier tecla.
-- **Un recuerdo a la vez.** Si despierta otro, el anterior se aparta. Al volver a uno ya leído, se ve su última página, tenue, como un eco. Las zarzas con algo por contar siguen brillando un poco.
+- **Un recuerdo a la vez, y cada uno espera su turno.** Ningún texto interrumpe a otro: si un recuerdo despierta (o nace un pensamiento) mientras se lee otro, queda en una cola y aparece cuando el anterior terminó, después de un respiro (`READ_GAP`, 1,3 s). Si el jugador ya pasó de largo, se desliza hasta el borde de la pantalla como siempre; no se pierde ninguno. Tampoco empieza ningún texto mientras atacan las patas de la araña, dentro del ciclo (que tiene sus propias palabras) ni junto a un objeto que invita a *recordar*: esperan a que el camino se calme. Al volver a uno ya leído, se ve su última página, tenue, como un eco. Las zarzas con algo por contar siguen brillando un poco.
 - **Recuerdos vividos.** Algunos objetos del bosque brillan muy poco; junto a ellos aparece *E · recordar* (en el celular, el botón **«…»**). Al interactuar, el bosque se funde en blanco y se abre una escena corta del pasado (escena `Recuerdo`, datos en `VIGNETTES`): más luz que el presente, el niño más pequeño y el abuelo como una silueta alta con lo suyo en la mano, sin palabras. El jugador mueve al niño; no hay peligros y se puede salir con **Esc**. Si se pasa de largo sin vivirlo, ese recuerdo se cuenta con palabras.
 - **En el celular** aparece un botón **«…»** encima del salto cuando hay algo que recordar o una página más.
-- **Pensamientos que nacen de lo que hace el jugador** (`THOUGHTS`, una sola vez cada uno): al levantarse después de la primera caída, y al escapar del capullo de la araña.
+- **Pensamientos que nacen de lo que hace el jugador** (`THOUGHTS`, una sola vez cada uno, y en la misma cola que los recuerdos): al volver de un recuerdo vivido, al escapar del capullo de la araña y al levantarse después de caer. Los de las caídas cambian con las veces que cae (con la rama en la mano; reintentar con **R** no cuenta):
+  - 1.ª caída: *Me levanto y sigo… / él siempre iba unos pasos más adelante.*
+  - 4.ª: *Otra vez en el suelo… / no pasa nada, ya sé levantarme.*
+  - 8.ª: *Él nunca tenía prisa… / yo tampoco debería tenerla.*
+  - 15.ª: *Caer tantas veces… / también es seguir avanzando.*
 - **El recuento:** los créditos dicen cuántos recuerdos volviste a vivir completos.
 - **Sonido:** cada recuerdo despierta con un acorde que se abre despacio (`SFX.memory`; en los oscuros, un acorde menor con un crujido) y cada página llega con un soplo de viento (`SFX.memoryPage`).
 
@@ -86,22 +90,22 @@ La rama lo estaba esperando, clavada en el suelo. Desde que la recoge, camina ap
 ### Acto II · La araña: alejarse
 | Lugar | Páginas |
 |---|---|
-| Entrada al bosque de la araña (oscuro) | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
+| Entrada al bosque de la araña (oscuro), x 6760, antes de que ataque | Aquí el bosque se cierra. → Hay quien se queda quieto tanto tiempo… / que termina envuelto en lo que piensa. |
 | Al escapar del capullo *(pensamiento)* | Casi me quedo ahí, envuelto… / quieto, como todo en mi habitación. |
-| Después de la araña | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. |
+| Después de la araña, justo antes de la niebla (x 8520) | Después, los días empezaron a llenarse. → Siempre había algo urgente, / algo que no podía esperar. → Él sí podía esperar. / Eso pensé. → Él me guardaba un lugar a su lado… / y yo seguía diciendo: «pronto». |
 
 ### Acto III · La niebla: lo que no se dijo (x 8 700 – 10 950)
 Todo queda a oscuras; solo se ve el círculo de luz de la rama. Trampas, fosos y raíces con espinas. Los recuerdos llegan borrosos y se enfocan al acercarse:
 
 | Lugar | Páginas |
 |---|---|
-| Niebla | Él siempre me guardaba un lugar a su lado. → Y yo seguía diciendo: «pronto». |
 | Niebla | Un día salió, como siempre… → …y ya nunca lo volví a ver. |
-| Niebla (oscuro) | Lo que llevaba en la mano volvió sin él. → Nunca supe cuál había sido / nuestra última caminata. |
+| **Las huellas (recuerdo vivido)**, x 10330, justo antes del ciclo | Unas huellas claras brillan en la niebla: *Estas huellas… las conozco.* En el recuerdo él camina delante, cada vez más despacio: *Ese día caminaba más despacio.* Si el niño acelera, él también: la distancia nunca se acorta. La niebla blanca lo va borrando: *Yo creía que siempre iba a estar ahí, / unos pasos más adelante.* → *Espérame…* Ya no está. En el suelo, brillando, lo que llevaba en la mano; el niño se arrodilla y lo recoge (*E · recogerlo*). *Nunca supe cuál había sido / nuestra última caminata.* Al volver: *Todavía lo llevo conmigo.* |
+| Si se pasa de largo las huellas (oscuro) | Lo que llevaba en la mano volvió sin él. → Nunca supe cuál había sido / nuestra última caminata. |
 
 ### Acto IV · El ciclo: la culpa (x 11 000 – 11 900)
 El camino termina en una muralla de espinas; al llegar, vuelve al principio del mismo tramo. Cada vuelta todo está más oscuro, la música más lejos y una **sombra con su forma** más cerca (`LOOP_TEXTS`):
-*Otra vez aquí…* → *Si hubiera vuelto antes… / si hubiera dicho que sí una sola vez más…* → *Le doy vueltas y vueltas a lo mismo, / como si así pudiera cambiar algo.* → *Algo me sigue… / y creo que siempre ha estado ahí.* → *Ya no quiero seguir huyendo de esto… / quizá solo tenga que dejar que me alcance.*
+*Otra vez aquí…* → *Si hubiera vuelto antes… / si hubiera dicho que sí una sola vez más…* → *Le doy vueltas y vueltas a lo mismo, / como si así pudiera cambiar algo.* → *Algo me sigue… / y creo que siempre ha estado ahí.* → *Ya no quiero seguir huyendo de esto… / quizá solo tengo que ir hacia la luz / y dejar que me alcance.*
 
 La única salida: **quedarse quieto en la luz** y dejar que la sombra lo alcance (`LEVEL.loop.needed`). Se vuelve su sombra en el suelo: *Esto no se va a ir del todo… / pero ahora va detrás de mí. Es mi sombra, no soy yo.* La muralla cae.
 
@@ -115,7 +119,7 @@ La habitación de día, con las cortinas cerradas. *Ya es de día…* Su mamá l
 - **La puerta:** sin lo que brilla en la esquina, *Me falta algo…*; con ello, se abre y en la luz del pasillo está ella, tendiéndole la mano. *—¡Ya voy!* · *Todavía hay gente que me está esperando… / y esta vez no voy a dejar pasar tanto tiempo.*
 
 ### Créditos (cuatro pantallas)
-1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 12*.
+1. UMBRAL · un juego de Isaac Proaño · Phaser 4 · la música · *recuerdos que volviste a vivir: N de 11*.
 2. **para mi abuelo**, sola y grande.
 3. *si alguna vez te sientes así, habla con alguien* · en Ecuador: línea 171, opción 6 (Ministerio de Salud Pública) · emergencias: 911.
 4. **Stay Alive** · `|-/`.

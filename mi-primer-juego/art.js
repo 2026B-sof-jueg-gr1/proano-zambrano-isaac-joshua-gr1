@@ -779,6 +779,23 @@
         return c;
     }
 
+    /* ---------- huellas claras en el suelo (recuerdo de la última caminata): brillan en la niebla ---------- */
+    function prints() {
+        const S = 2, W = 300, H = 40, [c, g] = canvas(W * S, H * S);
+        g.scale(S, S);
+        const foot = (x, y, a, k) => {
+            g.save(); g.translate(x, y); g.rotate(a); g.scale(1, 0.45);
+            const rg = g.createRadialGradient(0, 0, 0, 0, 0, 11);
+            rg.addColorStop(0, `rgba(235,235,228,${0.9 * k})`); rg.addColorStop(1, 'rgba(235,235,228,0)');
+            g.fillStyle = rg; g.beginPath(); g.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.ellipse(-12, 0, 6, 5, 0, 0, Math.PI * 2); g.fill();          // talón
+            g.restore();
+        };
+        // un paso tras otro, cada vez más tenues, hacia la derecha
+        for (let i = 0; i < 6; i++) foot(28 + i * 48, H - 10 - (i % 2) * 8, -0.05, 1 - i * 0.13);
+        return withBlur(c, 0.8);
+    }
+
     /* ---------- la luz del pasado: bordes blancos y suaves, como una foto sobreexpuesta ---------- */
     function memoryLight(w, h) {
         const [c, g] = canvas(w, h);
@@ -795,6 +812,6 @@
     window.ART = {
         rng, sky, forestLayer, fog, lightRay, glow, grain, foreground, vignette, crate, trap, mace, boulder, dot, shard, levelChunks,
         ROOM, BED, CANE, roomBg, roomBed, cane, bramble, darkness, shade, shadowKid, CURTAIN, curtainPanel, MOTHER, mother,
-        FENCE, fence, memoryLight, log
+        FENCE, fence, memoryLight, log, prints
     };
 })();
