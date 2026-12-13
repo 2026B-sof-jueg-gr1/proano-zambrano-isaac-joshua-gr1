@@ -196,10 +196,17 @@
         tronco:  'Desde entonces, nunca volví a caminar con las manos vacías.',
         cerca:   'Sin mirar atrás…',
         huellas: 'Todavía lo llevo conmigo.',
-        luego:   'Hay domingos de cuando era niño\nque ya no van a volver.',
+        luego:   'Hay momentos que simplemente\nya no van a volver.',
         moras:   'Hay tardes que todavía saben a algo.',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
+
+    // Pista de la araña: si el golpe te alcanza dos veces, aparece junto a la trampa (una sola, explícita).
+    const SPIDER_HINTS = [
+        { deaths: 2, text: 'Quédate quieto al lado de la trampa\ny deja que golpee.' }
+    ];
+    // Cada caída por la pata le da un poco más de tiempo para apuntar (hasta SPIDER_ASSIST_MAX veces)
+    const SPIDER_ASSIST = 0.12, SPIDER_ASSIST_MAX = 5;
 
     // Epílogo: la habitación de día
     const EPILOGUE = {
@@ -2280,9 +2287,11 @@
             this.spAb = [];                                                      // contorno del abdomen
             for (let i = 0; i < 28; i++) this.spAb.push({ x: 0, y: 0 });
             this.spCeph = [];                                                    // cefalotórax (elipse de 32 puntos)
-            for (let i = 0; i < 32; i++) this.spCeph.push({ x: 0, y: 0 });            this.spiderHint = this.smokeText(trap.x, 470, 'la trampa…', {
-                fontFamily: serif, fontStyle: 'italic', fontSize: '26px'
+            for (let i = 0; i < 32; i++) this.spCeph.push({ x: 0, y: 0 });
+            this.spiderHint = this.smokeText(trap.x, 420, '', {
+                fontFamily: serif, fontStyle: 'italic', fontSize: '28px'
             }).setAlpha(0);
+            this.spiderHintIdx = -1;
             this.resetSpider();
         }
 
@@ -2338,10 +2347,12 @@
             if (sp.mode === 'hunt') {
                 const active = px > S.huntFrom && alive;
                 sp.pt += dt;
-                const aimTime = px > S.barrierX - 110 ? 0.42 : 0.9;
+                // tiempo para apuntar: más lento que antes, y más aún con cada caída por la pata
+                const assist = 1 + SPIDER_ASSIST * Math.min(this.stabDeaths, SPIDER_ASSIST_MAX);
+                const aimTime = (px > S.barrierX - 110 ? 0.6 : 1.15) * assist;
                 if (sp.phase === 'rest') {
                     stab.tip[0] = lerp(stab.tip[0], restX, dt * 4); stab.tip[1] = lerp(stab.tip[1], restY, dt * 4);
-                    if (active && sp.pt > 0.55) {
+                    if (active && sp.pt > 0.8) {
                         sp.phase = 'aim'; sp.pt = 0; sp.tx = px;
                         SFX.tick(); this.time.delayedCall(90, () => SFX.tick()); this.time.delayedCall(170, () => SFX.tick());
                     }
@@ -2360,7 +2371,7 @@
                         SFX.stab(); this.shake(120, 0.006);
                         this.dustFx.explode(7, sp.tx, G);
                         const trap = this.spiderTrap;
-                        if (!trap.shut && Math.abs(trap.x - sp.tx) < 44) {
+                        if (!trap.shut && Math.abs(trap.x - sp.tx) < 44 + 4 * Math.min(this.stabDeaths, SPIDER_ASSIST_MAX)) {
                             // ¡la pata cae en la trampa!
                             trap.shut = true; trap.keep = true; trap.img.setTexture('trapShut');
                             SFX.trapSnap(); SFX.screech();
@@ -2478,8 +2489,11 @@
 
             // pista si muere varias veces (los fundidos van por tiempo: a 60 Hz es lo mismo que 0.04 / 0.08 por fotograma)
             const trap = this.spiderTrap, f60 = dt * 60;
-            const showHint = this.stabDeaths >= 2 && !this.spiderWounded && Math.abs(px - trap.x) < 300 && alive;
-            this.spiderHint.setAlpha(lerp(this.spiderHint.alpha, showHint ? 0.65 : 0, 1 - Math.pow(0.96, f60)));
+            let hi = -1;
+            SPIDER_HINTS.forEach((h, i) => { if (this.stabDeaths >= h.deaths) hi = i; });
+            if (hi !== this.spiderHintIdx && hi >= 0) { this.spiderHintIdx = hi; this.spiderHint.setText(SPIDER_HINTS[hi].text, true).setAlpha(0); }
+            const showHint = hi >= 0 && !this.spiderWounded && Math.abs(px - trap.x) < 420 && alive;
+            this.spiderHint.setAlpha(lerp(this.spiderHint.alpha, showHint ? 0.85 : 0, 1 - Math.pow(0.96, f60)));
             const showC = this.state === 'cocoon';
             this.cocoonHint.setPosition(px, b.bottom + 45).setAlpha(lerp(this.cocoonHint.alpha, showC ? 0.75 : 0, 1 - Math.pow(0.92, f60)));
 
