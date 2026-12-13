@@ -123,16 +123,12 @@
         //   bush: 'small' | 'big' (zarza con moras) · music: el soundtrack se abre · dark: lo cierra · blur: niebla
         // Los textos son recuerdos, no relatos: percepciones borrosas de lo que alguna vez fue.
         // Sugieren más de lo que dicen; nunca nombran el objeto que brilla ni dan hechos explícitos.
-        // El orden sigue el viaje: lo que brilla → los domingos en el bosque → aprender a caminar como él
+        // El orden sigue el viaje: lo que brilla → aprender a caminar como él
         // → cruzar más allá (y la roca te hace correr) → la caída, la risa y las moras
         // → los días que se llenan → el lugar vacío en el camino → lo que volvió sin él.
         memories: [
             { x: 650,  y: 560, stick: true, pages: [
                 'Lo reconocería en cualquier parte…'] },
-            { x: 2560, y: 540, bush: 'small', pages: [
-                'Los domingos tenían otro olor.',
-                'Había días de muchas voces,\nde risas que se adelantaban por el sendero…',
-                '…y días de solo dos pares de pasos,\ny un silencio que no hacía falta llenar.'] },
             { x: 4540, y: 560, bush: 'small', pages: [
                 'Él nunca tenía prisa.',
                 'Yo aprendí a ir a su ritmo…\no eso me gusta creer.'] },
@@ -197,15 +193,10 @@
     // Pensamientos que nacen de lo que hace el jugador (no de un lugar). Cada uno aparece una sola vez,
     // y como los recuerdos, esperan su turno si hay otro texto leyéndose.
     const THOUGHTS = {
-        // al levantarse después de caer: cambian con las veces que se cae (caerN = la caída número N)
-        caer1:   'Me levanto y sigo…\nél siempre iba unos pasos más adelante.',
-        caer4:   'Otra vez en el suelo…\nno pasa nada, ya sé levantarme.',
-        caer8:   'Él nunca tenía prisa…\nyo tampoco debería tenerla.',
-        caer15:  'Caer tantas veces…\ntambién es seguir avanzando.',
         tronco:  'Desde entonces, nunca volví a caminar con las manos vacías.',
         cerca:   'Sin mirar atrás…',
         huellas: 'Todavía lo llevo conmigo.',
-        luego:   'Hay «luegos» que ya no llegan.',
+        luego:   'Hay domingos de cuando era niño\nque ya no van a volver.',
         moras:   'Hay tardes que todavía saben a algo.',
         cocoon:  'Casi me quedo ahí, envuelto…\nquieto, como todo en mi habitación.'
     };
@@ -373,6 +364,39 @@
     const SMOKE_REVEAL = 1.2;       // segundos que tarda una línea en condensarse
     const SMOKE_STAGGER = 0.8;      // retraso entre una línea y la siguiente
 
+    /**
+     * Rendimiento: las capas de niebla y el primer plano son TileSprites a pantalla completa, pero su textura
+     * solo tiene algo dibujado en una franja (la niebla, entre las filas ~125 y ~670). La GPU igual mezclaba
+     * cada píxel transparente. Se recorta el TileSprite a esa franja (con el mismo desplazamiento de textura):
+     * se ve exactamente igual y se pintan bastantes menos píxeles por fotograma.
+     * Devuelve las filas recortadas por arriba (hay que sumarlas a la `y` del TileSprite).
+     */
+    const BAND_CACHE = {};
+    function cropTileSprite(ts) {
+        const key = ts.texture.key;
+        let band = BAND_CACHE[key];
+        if (!band) {
+            band = BAND_CACHE[key] = { top: 0, h: ts.height };
+            try {
+                const src = ts.texture.getSourceImage(), w = src.width, h = src.height;
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0);
+                const d = cx.getImageData(0, 0, w, h).data;
+                const rowEmpty = y => { for (let i = y * w * 4 + 3, e = i + w * 4; i < e; i += 4) if (d[i]) return false; return true; };
+                let top = 0, bot = h - 1;
+                while (top < h && rowEmpty(top)) top++;
+                while (bot > top && rowEmpty(bot)) bot--;
+                if (top < h) { top = Math.max(0, top - 1); bot = Math.min(h - 1, bot + 1); band = BAND_CACHE[key] = { top, h: bot - top + 1 }; }
+            } catch (e) { /* sin lectura de píxeles: se deja entera */ }
+        }
+        if (ts.height !== band.h && ts.height >= band.top + band.h) {
+            ts.setSize(ts.width, band.h);
+            ts.tilePositionY = band.top;
+            ts.cropTop = band.top;
+        } else ts.cropTop = ts.cropTop || 0;
+        return ts.cropTop;
+    }
+
     class SmokeText {
         constructor(scene, x, y, text, style = {}) {
             this.scene = scene; this.x = x; this.y = y; this.alpha = 1; this.blurK = 0.15;
@@ -427,8 +451,9 @@
                 ghosts: [0, 1].map(() => sc.add.text(this.x, this.y, s, gst).setOrigin(0.5).setAlpha(0)),
                 main: sc.add.text(this.x, this.y, s, st).setOrigin(0.5).setAlpha(0)
                     .setShadow(0, 0, halo, 12 * this.k, true, true),
-                ls: 0
+                ls: 0, gls: 0, nc: Math.max(0, s.length - 1)
             })) : [];
+            this.lines.forEach(l => { l.mw = l.main.width; l.gw = l.ghosts.length ? l.ghosts[0].width : 0; });
             this._apply(); this._fit();
             return this;
         }
@@ -456,12 +481,22 @@
                 const e = 1 - Math.pow(1 - r, 3);
                 const kk = lerp(1, k, e);                                   // empieza deshecha y se enfoca
                 const ly = this.y + (i - (n - 1) / 2) * this.lineH + (1 - e) * 14 * z;
-                const ls = Math.round((1 - e) * 14) / 2;                    // las letras se juntan
-                if (ls !== l.ls) { l.ls = ls; l.main.setLetterSpacing(ls); l.ghosts.forEach(g => g.setLetterSpacing(ls)); }
+                // Las letras se juntan. Cambiar el espaciado obliga a volver a dibujar el texto (con su
+                // contorno y su halo difuminado: ~2-3 ms cada vez) y a subirlo a la GPU. Por eso se cambia en
+                // pasos de 1 px (antes 0.5) y el resto se completa con una escala horizontal mínima (±4 %),
+                // que además hace el movimiento continuo. Las copias difusas se actualizan en otro fotograma
+                // que el texto principal, para no juntar tres re-dibujados en el mismo. Al final queda igual: 0 px, escala 1.
+                const lsT = (1 - e) * 7, lq = Math.round(lsT);
+                if (lq !== l.ls) { l.ls = lq; l.main.setLetterSpacing(lq); l.mw = l.main.width; }
+                else if (lq !== l.gls) { l.gls = lq; l.ghosts.forEach(g => g.setLetterSpacing(lq)); if (l.ghosts.length) l.gw = l.ghosts[0].width; }
+                if (Math.abs(l.gls - lq) > 1) { l.gls = lq; l.ghosts.forEach(g => g.setLetterSpacing(lq)); if (l.ghosts.length) l.gw = l.ghosts[0].width; }
+                const msx = l.mw > 0 ? (l.mw + (lsT - l.ls) * l.nc) / l.mw : 1;
+                const gsx = l.gw > 0 ? (l.gw + (lsT - l.gls) * l.nc) / l.gw : 1;
+                l.main.setScale(msx, 1);
                 l.main.setPosition(this.x, ly + Math.sin(t * 0.9 + sd + i) * 1.5 * z).setAlpha(a * e * (1 - 0.35 * k));
                 l.ghosts.forEach((g, j) => {
                     const s = j ? 1 : -1;
-                    g.setPosition(this.x + (s * (3 + 16 * kk) + Math.sin(t * 1.1 + j * 2 + sd + i) * 3) * z,
+                    g.setScale(gsx, 1).setPosition(this.x + (s * (3 + 16 * kk) + Math.sin(t * 1.1 + j * 2 + sd + i) * 3) * z,
                                   ly + (-4 - 7 * Math.abs(Math.sin(t * 0.6 + j * 1.7 + sd + i)) + s * 2 * kk) * z)
                      .setAlpha(a * 0.3 * (0.45 + kk) * Math.min(1, r * 3));
                 });
@@ -528,6 +563,7 @@
             this.smokes = [];                         // todos los textos de humo (se dibujan en update)
             this.creditPages = null; this.creditsReady = false; this.creditBusy = false;   // la escena se reutiliza al reiniciar
             this.epi = null; this.endWalk = 0; this.noJump = false; this.gradeBase = undefined;
+            this.roomCover = false; this.roomCoverOn = false;
             this.lastDeath = null; this.pushGrace = 0; this.boxBlocked = false; this.landSquash = 0;
             this.jumpHeldPrev = false; this.epiTouchPrev = false;
             this.state = 'title';
@@ -540,7 +576,9 @@
             this.sun = this.add.image(VIEW_W * 0.62, VIEW_H * 0.3, 'glow').setScrollFactor(0).setScale(5).setAlpha(0.16).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.5);
             const layer = (key, f, depth, alpha = 1, drift = 0) => {
                 const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, key).setOrigin(0).setScrollFactor(0).setDepth(depth).setAlpha(alpha);
-                ts.f = f; ts.drift = drift; return ts;
+                ts.f = f; ts.drift = drift;
+                ts.cropTop = key.startsWith('fog') ? cropTileSprite(ts) : 0;      // la niebla: solo su franja
+                return ts;
             };
             this.layers = [
                 layer('forest1', 0.12, 1),
@@ -561,7 +599,9 @@
 
             /* ---- mundo jugable ---- */
             let ci = 0;
-            for (let x = 0; x < L.width; x += 1024) this.add.image(x, 0, 'chunk' + ci++).setOrigin(0).setDepth(10);
+            // (Phaser no descarta lo que queda fuera de cámara: en update solo se dejan visibles los trozos cercanos)
+            this.chunks = [];
+            for (let x = 0; x < L.width; x += 1024) this.chunks.push(this.add.image(x, 0, 'chunk' + ci++).setOrigin(0).setDepth(10));
 
             this.solids = L.solids.map(s => {
                 const z = this.add.zone(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h);
@@ -617,6 +657,7 @@
             // primer plano desenfocado (más rápido que la cámara)
             this.fg = this.add.tileSprite(0, VIEW_H - 420, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setDepth(16).setAlpha(0.95);
             this.fogFront = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'fog3').setOrigin(0).setScrollFactor(0).setDepth(14).setAlpha(0.18);
+            cropTileSprite(this.fg); this.fogFront.y = cropTileSprite(this.fogFront);       // solo la franja con algo dibujado
 
             // grano de película y parpadeo de proyector
             this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setDepth(40).setAlpha(0.07);
@@ -837,6 +878,22 @@
             this.roomCaneGlow = 1;              // 1 = su brillo débil normal, 0 = apagado
             this.caneFlick = 1; this.caneDying = false;
             this.roomActive = true;
+            this.roomCover = true;              // la habitación tapa toda la pantalla (ver applyRoomCover)
+        }
+
+        /**
+         * Rendimiento: mientras la habitación ocupa toda la pantalla (título y monólogo), el bosque que hay
+         * detrás no se ve en absoluto (comprobado píxel a píxel), pero se dibujaba entero: cielo, 7 capas,
+         * niebla, primer plano... Se le dice a la cámara que lo ignore hasta que la habitación empieza a hundirse.
+         */
+        applyRoomCover() {
+            const on = !!this.roomCover, id = this.cameras.main.id;
+            if (!on && !this.roomCoverOn) return;
+            for (const o of this.sys.displayList.list) {
+                if (on && o.depth < 25) o.cameraFilter |= id;
+                else if (o.cameraFilter & id) o.cameraFilter &= ~id;
+            }
+            this.roomCoverOn = on;
         }
 
         startRoomIntro() {
@@ -909,6 +966,7 @@
 
             // se hunde
             this.time.delayedCall(3200, () => {
+                this.roomCover = false; this.applyRoomCover();      // desde aquí el bosque empieza a verse
                 const cam = this.cameras.main, b = this.player.body;
                 // posición en pantalla del niño tumbado en el bosque, para que la habitación "caiga" justo ahí
                 const tx = b.center.x - cam.scrollX - 33, ty = b.bottom - cam.scrollY - 10;
@@ -1021,7 +1079,6 @@
             this.activeMem = null;           // el recuerdo que se está leyendo (solo uno a la vez)
             this.memQueue = [];              // los que llegaron mientras se leía otro: esperan su turno, en orden
             this.memGap = READ_GAP;          // segundos desde que el último texto terminó de leerse
-            this.falls = 0;                  // veces que se levantó después de caer (con el palo en la mano)
             this.saidThought = {};
             this.storyPrev = this.state;
             // indicador discreto: «E · seguir recordando»
@@ -1061,6 +1118,9 @@
             cam.fadeOut(900, 246, 246, 242);
             cam.once('camerafadeoutcomplete', () => {
                 this.scene.pause();
+                // Una escena en pausa se sigue dibujando. El recuerdo la tapa entera (empieza en blanco y tiene
+                // su propio cielo), así que se oculta mientras dura: se ahorra dibujar el bosque dos veces.
+                this.scene.setVisible(false);
                 this.scene.launch('Recuerdo', { key: v.key, isTouch: this.isTouch, onEnd: (ran, completed) => this.endVignette(v, ran, completed) });
             });
         }
@@ -1068,6 +1128,7 @@
         /** Volver del recuerdo. Si se salió corriendo, el niño sigue corriendo en el bosque (y la roca cae detrás). */
         endVignette(v, ran, completed = true) {
             this.scene.resume();
+            this.scene.setVisible(true);
             if (completed) v.lived = true;
             const b = this.player.body;
             b.reset(v.x + (ran ? 60 : 0), v.y - 31);
@@ -1184,9 +1245,6 @@
 
             // pensamientos que nacen de lo que acaba de pasar
             if (this.storyPrev !== this.state) {
-                // al levantarse: lo que piensa cambia con las veces que ha caído (reintentar con R no cuenta)
-                if (this.storyPrev === 'dead' && this.state === 'play' && this.hasStick && this.lastDeath !== 'restart')
-                    this.thought('caer' + (++this.falls));
                 if (this.storyPrev === 'cocoon' && this.state === 'play') this.thought('cocoon');
                 this.storyPrev = this.state;
             }
@@ -3003,6 +3061,7 @@
          * ================================================================= */
         update(time, delta) {
             const dt = Math.min(delta / 1000, 1 / 30);
+            if (this.roomCover || this.roomCoverOn) this.applyRoomCover();
             if (this.panelOpen) {                                   // juego en pausa mientras se ajusta el volumen
                 this.grain.tilePositionX = Math.random() * 256;
                 return;
@@ -3045,13 +3104,16 @@
 
             /* ---- parallax y atmósfera ---- */
             const sx = cam.scrollX, sy = cam.scrollY, t = this.t;
+            // trozos del nivel: solo los que se ven (con margen por el zoom del epílogo y los temblores de cámara)
+            const wv = cam.worldView, cx0 = Math.min(sx, wv.x) - 256, cx1 = Math.max(sx + VIEW_W, wv.right) + 256;
+            for (const c of this.chunks) c.visible = c.x + 1024 > cx0 && c.x < cx1;
             for (const l of this.layers) {
                 l.tilePositionX = sx * l.f + t * l.drift;
-                l.y = -(sy - 50) * l.f * 0.6;
+                l.y = -(sy - 50) * l.f * 0.6 + l.cropTop;
             }
             this.sun.x = VIEW_W * 0.62 - sx * 0.02;
             this.fg.tilePositionX = sx * 1.35;
-            this.fg.y = VIEW_H - 400 - (sy - 50) * 1.3 + 60;
+            this.fg.y = VIEW_H - 400 - (sy - 50) * 1.3 + 60 + this.fg.cropTop;
             this.fogFront.tilePositionX = sx * 1.15 + t * 20;
             for (const r of this.rays) r.setAlpha(r.baseA * (0.75 + 0.25 * Math.sin(t * 0.6 + r.seed)));
             for (const m of this.motes) {
@@ -3082,7 +3144,9 @@
             // grano + parpadeo de proyector antiguo (mismo ritmo de parpadeos por segundo a cualquier frecuencia)
             this.grain.tilePositionX = Math.random() * 256;
             this.grain.tilePositionY = Math.random() * 256;
-            this.flicker.setAlpha(REDUCED_MOTION ? 0 : (Math.random() < 0.06 * f60 ? Math.random() * 0.05 : this.flicker.alpha * Math.pow(0.8, f60)));
+            // (por debajo de 0.002 ya no se ve: se deja en 0 para no dibujar un rectángulo invisible a pantalla completa)
+            const flk = REDUCED_MOTION ? 0 : (Math.random() < 0.06 * f60 ? Math.random() * 0.05 : this.flicker.alpha * Math.pow(0.8, f60));
+            this.flicker.setAlpha(flk < 0.002 ? 0 : flk);
             if (this.grade) {
                 const cm = this.grade.colorMatrix;
                 const v = REDUCED_MOTION ? 0.97 : 0.97 + Math.sin(t * 23) * 0.006 + (Math.random() - 0.5) * 0.012;
@@ -3159,7 +3223,7 @@
             walk: 95, kidWalk: 160,
             intro: 'Siempre empezábamos por aquí…',
             lines: {
-                start: 'Nunca salía con nada en las manos.',
+                start: 'Él salía con las manos libres…',
                 pick:  'El bosque siempre le prestaba uno.',
                 kid:   'Yo buscaba el mío, más pequeño…',
                 sync:  '…para que nuestros pasos sonaran igual.'
@@ -3174,7 +3238,7 @@
             fadeAt: 300, fadeLen: 1250,     // desde dónde y en cuánto camino se lo lleva la niebla
             intro: 'Estas huellas… las conozco.',
             lines: {
-                start: 'Ese día caminaba más despacio.',
+                start: 'Ese día, por más que corría,\nno lograba alcanzarlo.',
                 near:  'Yo creía que siempre iba a estar ahí,\nunos pasos más adelante.',
                 wait:  'Espérame…',
                 end:   'Nunca supe cuál había sido\nnuestra última caminata.'
@@ -3253,7 +3317,11 @@
                 this.add.image(0, 0, 'sky').setOrigin(0).setScrollFactor(0);
                 this.layers = [['forest1', 0.12, 0.7, 0], ['fog1', 0.18, 1, 6], ['forest2', 0.28, 0.75, 0], ['fog2', 0.4, 1, 10],
                                ['forest3', 0.52, 0.8, 0], ['fog3', 0.66, 0.9, 14], ['forest4', 0.78, 0.85, 0]]
-                    .map(([k, f, a, d]) => { const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d; return ts; });
+                    .map(([k, f, a, d]) => {
+                        const ts = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, k).setOrigin(0).setScrollFactor(0).setAlpha(a); ts.f = f; ts.drift = d;
+                        if (k.startsWith('fog')) ts.y = cropTileSprite(ts);           // la niebla: solo su franja
+                        return ts;
+                    });
                 this.add.tileSprite(0, 0, V.width, VIEW_H, 'memGround').setOrigin(0);
             }
             if (V.fenceX) this.add.image(V.fenceX, MEM_GROUND + 6, 'fence').setOrigin(0.5, 1).setScale(0.5);
@@ -3274,6 +3342,7 @@
             this.kidLight = this.add.image(0, 0, 'glow').setScale(0.9, 1.15).setAlpha(0);
             this.g = this.add.graphics();
             this.fgLayer = this.add.tileSprite(0, VIEW_H - 300, VIEW_W, 420, 'fg').setOrigin(0).setScrollFactor(0).setAlpha(V.room ? 0 : 0.55);
+            this.fgLayer.y += cropTileSprite(this.fgLayer);
             this.add.image(0, 0, 'memLight').setOrigin(0).setScrollFactor(0);
             this.grain = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'grain').setOrigin(0).setScrollFactor(0).setAlpha(0.045);
             const serif = '"Cormorant Garamond", Georgia, serif';
@@ -3896,6 +3965,10 @@
             audio: { noAudio: true },           // usamos nuestro propio sintetizador (audio.js)
             input: { activePointers: 3 },
             fps: { target: 60 },
+            // Rendimiento: la escena ya se dibuja en una textura intermedia (el filtro de color de la cámara),
+            // así que el MSAA del lienzo no suaviza nada y solo cuesta (mucho en gráficas integradas).
+            // 'antialias' (suavizado de texturas) sigue activo: el aspecto no cambia.
+            render: { antialiasGL: false, powerPreference: 'high-performance' },
             scene: [Umbral, Recuerdo]
         });
     }
